@@ -1,0 +1,8 @@
+.cat-avatar-section{margin:26rpx 24rpx;padding:24rpx 0;border-top:1rpx solid #eee;border-bottom:1rpx solid #eee}
+.cat-avatar-line,.cat-avatar-actions{display:flex;align-items:center;gap:22rpx}
+.cat-avatar-preview{display:block;width:90rpx;height:90rpx;flex:none}
+.cat-avatar-title{font-size:32rpx;font-weight:600}
+.cat-avatar-hint,.cat-avatar-error{font-size:25rpx;color:#707070;line-height:1.55}
+.cat-avatar-error{color:#94070a}
+.cat-avatar-actions{margin:18rpx 0}
+.cat-avatar-actions button{margin:0}

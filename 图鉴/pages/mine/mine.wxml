@@ -1,0 +1,47 @@
+<view class="me">
+  <view class="section-title">我的账号</view>
+  <block wx:if="{{user}}">
+    <view class="account"><view class="primary">微信已登录</view><button class="link" bindtap="leaveWechat" disabled="{{busy || checking}}">退出</button></view>
+    <block wx:if="{{user.displayName}}">
+      <view wx:if="{{!editingName}}" class="account"><view>我的署名 <text class="alias-value">{{user.displayName}}</text></view><button class="link" bindtap="editName" disabled="{{busy || checking}}">修改</button></view>
+      <view wx:else class="alias-editor">
+        <label class="alias-field"><text>我的署名</text><input aria-label="我的署名" value="{{nameDraft}}" placeholder="输入新署名" bindinput="inputName" bindconfirm="saveName" confirm-type="done" maxlength="16" disabled="{{busy}}"/></label>
+        <view class="sub">2–16 个字，可用中文、字母、数字、下划线或连字符。改名只影响新留言。</view>
+        <view wx:if="{{nameError}}" class="err" aria-role="alert">{{nameError}}</view>
+        <view class="alias-actions"><button bindtap="cancelName" disabled="{{busy}}">取消</button><button class="link" bindtap="saveName" loading="{{busy}}" disabled="{{busy}}">保存</button></view>
+      </view>
+    </block>
+    <button class="entry likes-entry" bindtap="openReceivedLikes">我收到的赞 <view class="likes-entry-end"><text>›</text><text wx:if="{{likeReady && likeUnread}}" class="like-badge">{{likeUnread > 99 ? '99+' : likeUnread}}</text></view></button>
+    <view wx:if="{{likeLoading}}" class="sub">正在检查点赞提醒…</view>
+    <view wx:if="{{likeNoticeError}}" class="err">{{likeNoticeError}}</view>
+    <view wx:if="{{canReview && !canManageReviewers && incoming}}" class="record"><view class="primary">受邀接任留言审核负责人</view><view class="sub">仅在你确认后交接，24 小时内有效。</view><button class="link" bindtap="acceptHandoff" disabled="{{busy || checking}}">查看并确认接任</button></view>
+    <button wx:if="{{canReview}}" class="entry" bindtap="openReview">留言审核<text>›</text></button>
+    <button wx:if="{{canManageReviewers}}" class="entry team-entry" bindtap="openReviewTeam">审核成员<text>›</text></button>
+  </block>
+  <block wx:else>
+    <view class="account"><view>微信登录</view><button wx:if="{{enabled}}" class="link" bindtap="wechatLogin" loading="{{busy}}" disabled="{{busy || checking}}">微信登录</button></view>
+    <view wx:if="{{!enabled && loginHint}}" class="sub note">{{loginHint}}</view>
+  </block>
+  <view wx:if="{{notice}}" class="sub note" aria-role="status">{{notice}}</view>
+  <view wx:if="{{error}}" class="err" aria-role="alert">{{error}}<button class="link" bindtap="reload" disabled="{{busy || loading || checking}}">重试</button></view>
+  <view class="section-title">我的留言</view>
+  <view wx:if="{{checking}}" class="blank">正在检查登录状态…</view>
+  <view wx:elif="{{!user}}" class="blank">{{enabled ? '用微信登录后，可以查看自己给各只猫的留言和审核结果。' : '暂无可用的留言记录。'}}</view>
+  <block wx:else>
+    <view wx:if="{{loading && !ready}}" class="blank">正在读取留言…</view>
+    <view wx:elif="{{ready && !rows.length}}" class="blank">还没有留言。遇见喜欢的猫咪，可以去它的档案里写下第一条。</view>
+    <view wx:for="{{rows}}" wx:key="id" wx:for-item="row" class="record">
+      <view class="rowtop"><button class="cat" bindtap="openCat" data-id="{{row.id}}">{{row.catName}} ›</button><text class="status {{row.status}}">{{row.statusText}}</text></view>
+      <view wx:if="{{row.authorName}}" class="sub">留言署名：{{row.authorName}}</view>
+      <view wx:if="{{row.likeCount}}" class="sub">♥ {{row.likeCount}} 个赞</view>
+      <view class="bodytxt">{{row.comment}}</view><view wx:if="{{row.stars}}" class="stars">我的评分 {{row.stars}}</view>
+      <view wx:if="{{row.photos.length}}" class="photos">
+        <button wx:for="{{row.photos}}" wx:key="id" wx:for-item="img" class="thumb" bindtap="openPhoto" data-id="{{row.id}}" data-photo="{{img.id}}" aria-label="查看留言配图"><image wx:if="{{img.src}}" src="{{img.src}}" mode="aspectFill"/><text wx:else>{{img.failed ? '重试' : '载入中'}}</text></button>
+      </view>
+      <view wx:if="{{row.reason}}" class="reason">退回原因：{{row.reason}}</view>
+      <view class="note-foot"><text class="sub timestamp">{{row.created}}</text><button class="note-delete" data-id="{{row.id}}" bindtap="deleteOwn" disabled="{{busy || checking || loading}}" loading="{{deletingId === row.id}}" aria-label="删除给{{row.catName}}的这条留言">删除留言</button></view>
+    </view>
+    <button wx:if="{{hasMore}}" class="wide more" bindtap="more" disabled="{{loading || busy}}">{{loading ? '加载中…' : '加载更多'}}</button>
+  </block>
+</view>
+

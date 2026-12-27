@@ -1,0 +1,33 @@
+<view class="page">
+  <view class="top"><view><text class="title">测试图鉴</text><text class="hint">这里的修改不影响正式图鉴</text></view><button size="mini" bindtap="refresh" disabled="{{loading || saving}}">刷新</button></view>
+  <view wx:if="{{notice}}" class="notice">{{notice}}</view>
+  <view wx:if="{{!ready}}" class="hint">{{loading?'正在读取测试图鉴…':'点右上方「刷新」重新加载。'}}</view>
+  <block wx:if="{{ready}}">
+    <view wx:if="{{canEdit}}" class="role">当前身份：{{role}}</view>
+    <view class="section">
+      <view class="header"><text>测试猫档案</text><button wx:if="{{canEdit && !editing}}" size="mini" bindtap="startEdit" disabled="{{saving}}">编辑档案</button></view>
+      <view class="cat"><image class="avatar" mode="aspectFill" src="{{editing && draftAvatar ? draftAvatar : avatarSrc}}"/><view><text class="catname">{{catName}}</text><text class="hint">{{furName}} · {{statusName}}</text></view></view>
+      <view wx:if="{{avatarError}}" class="notice">{{avatarError}}</view>
+      <view wx:if="{{canEdit && editing}}" class="form">
+        <text class="label">猫咪名字</text><input maxlength="24" value="{{draftName}}" bindinput="catNameInput" disabled="{{saving}}"/>
+        <view class="row"><text>毛色</text><picker range="{{fur}}" range-key="name" value="{{furIndex}}" data-kind="fur" bindchange="changePicker" disabled="{{saving}}">{{fur[furIndex].name}} ›</picker></view>
+        <view class="row"><text>状态</text><picker range="{{status}}" range-key="name" value="{{statusIndex}}" data-kind="status" bindchange="changePicker" disabled="{{saving}}">{{status[statusIndex].name}} ›</picker></view>
+        <text class="label">猫咪头像</text><view class="actions"><button size="mini" bindtap="selectCrop" disabled="{{saving}}">选照片裁剪</button><button size="mini" bindtap="sampleCrop" disabled="{{saving}}">用示例照片</button></view>
+        <view wx:if="{{draftAvatar}}" class="hint">新头像已预览，保存后生效。</view>
+        <view class="actions final"><button bindtap="saveCat" class="primary" disabled="{{saving}}" loading="{{saving}}">保存测试档案</button><button bindtap="cancel" disabled="{{saving}}">取消</button></view>
+      </view>
+    </view>
+    <view class="section">
+      <view class="header"><text>毛色分类</text><button wx:if="{{canEdit}}" size="mini" data-kind="fur" bindtap="openCategory" disabled="{{saving}}">新增毛色</button></view>
+      <view class="row" wx:for="{{fur}}" wx:key="id"><text>{{item.name}}</text><view wx:if="{{canEdit}}" class="ops"><button data-kind="fur" data-id="{{item.id}}" bindtap="openCategory" disabled="{{saving}}">改名</button><button data-kind="fur" data-id="{{item.id}}" bindtap="deleteCategory" disabled="{{saving}}">删除</button></view></view>
+    </view>
+    <view class="section">
+      <view class="header"><text>状态分类</text><button wx:if="{{canEdit}}" size="mini" data-kind="status" bindtap="openCategory" disabled="{{saving}}">新增状态</button></view>
+      <view class="row" wx:for="{{status}}" wx:key="id"><text>{{item.name}}</text><view wx:if="{{canEdit}}" class="ops"><button data-kind="status" data-id="{{item.id}}" bindtap="openCategory" disabled="{{saving}}">改名</button><button data-kind="status" data-id="{{item.id}}" bindtap="deleteCategory" disabled="{{saving}}">删除</button></view></view>
+    </view>
+    <view wx:if="{{canEdit && categoryForm}}" class="shade"><view class="dialog">
+      <text class="header">{{categoryId?'修改':'新增'}}{{categoryKind==='fur'?'毛色':'状态'}}分类</text><input placeholder="输入分类名" maxlength="20" focus value="{{categoryName}}" bindinput="categoryInput" disabled="{{saving}}"/>
+      <text wx:if="{{notice}}" class="notice">{{notice}}</text><view class="actions"><button bindtap="cancel" disabled="{{saving}}">取消</button><button class="primary" bindtap="saveCategory" disabled="{{saving}}" loading="{{saving}}">保存分类</button></view>
+    </view></view>
+  </block>
+</view>

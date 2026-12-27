@@ -1,0 +1,54 @@
+page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.navbar {
+  /* position: relative; */
+  line-height: 80rpx;
+  /* flex: none; */
+  top: 100rpx;
+  display: flex;
+  background: #fff;
+}
+
+.navbar .item {
+  position: relative;
+  flex: auto;
+  text-align: center;
+  line-height: 80rpx;
+  color: #888888;
+  font-size: 32rpx;
+}
+
+.navbar .item.active {
+  color: #94070a;
+}
+
+.navbar .item.active:after {
+  content: "";
+  display: block;
+  position: absolute;
+  bottom: 0rpx;
+  left: 40rpx;
+  right: 40rpx;
+  height: 4rpx;
+  background: #94070a;
+}
+
+.placeholder {
+  color: #888888;
+  caret-color: #94070a;
+}
+
+.search {
+  font-size: 32rpx;
+  margin-left: 150rpx;
+  height: 150rpx;
+  color: #888888;
+  align-items: center;
+  display: flex;
+}
+.admin-actions{display:flex;justify-content:flex-end;gap:16rpx;padding:0 36rpx 12rpx}.admin-actions button{margin:0;color:#822127;background:#fbf4f4}.status-scroll{width:100%;flex-shrink:0}.navbar{min-width:100%;width:max-content;display:inline-flex;white-space:nowrap}.navbar .item{min-width:110rpx;padding:0 15rpx}.status-note{padding:40rpx;text-align:center;color:#777}
+.admin-note{padding:0 36rpx 16rpx;text-align:right;line-height:1.5;color:#796463;font-size:24rpx}

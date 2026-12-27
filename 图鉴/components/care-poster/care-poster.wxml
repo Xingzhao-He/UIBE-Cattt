@@ -1,0 +1,4 @@
+<view wx:if="{{src}}" class="{{visible?'shade':'preload'}}" catchtouchmove="noop" bindtap="closePoster">
+  <view class="sheet" catchtap="noop"><image class="paper" mode="aspectFit" src="{{src}}" bindload="readyImage" binderror="failedImage" aria-label="爱心社校园猫公告海报" />
+    <button wx:if="{{visible}}" class="close" bindtap="closePoster" aria-label="关闭公告，进入图鉴">关闭 · 进入图鉴</button></view>
+</view>

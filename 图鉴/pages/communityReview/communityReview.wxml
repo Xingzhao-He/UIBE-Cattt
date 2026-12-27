@@ -1,0 +1,28 @@
+<view class="review">
+ <block wx:if="{{box === 'queue'}}"><view wx:if="{{allowed}}" class="section-title">待审核留言</view></block>
+ <view wx:elif="{{allowed}}" class="section-title">已收起的留言</view>
+ <view wx:if="{{checking}}" class="blank">正在加载…</view><view wx:elif="{{!allowed && !error}}" class="blank">当前页面不可用，请返回图鉴。</view>
+ <view wx:if="{{notice}}" class="note sub" aria-role="status">{{notice}}</view>
+ <view wx:if="{{error}}" class="err" aria-role="alert">{{allowed ? error : "页面暂未加载。"}}<button class="link" bindtap="reload" disabled="{{busy || loading || checking}}">刷新</button></view>
+ <block wx:if="{{allowed}}">
+  <view class="review-tabs"><button class="{{box === 'queue' ? 'selected' : ''}}" data-box="queue" disabled="{{busy || checking}}" bindtap="switchBox">待审核</button><button class="{{box === 'shelved' ? 'selected' : ''}}" data-box="shelved" disabled="{{busy || checking}}" bindtap="switchBox">已收起</button></view>
+  <view wx:if="{{box === 'shelved'}}" class="sub shelf-help">全组共用。48 小时内可恢复，到期后仅从审核列表移除，作者的记录保留。</view>
+  <view wx:if="{{loading && !ready}}" class="blank">正在读取留言…</view>
+  <view wx:elif="{{ready && !rows.length}}" class="blank">{{box === 'queue' ? '目前没有待审留言。' : '目前没有可恢复的留言。'}}</view>
+  <view wx:for="{{rows}}" wx:key="id" wx:for-item="row" class="record">
+    <view class="rowtop"><text class="primary">投稿猫名：{{row.catName}}</text><text class="sub">{{row.created}}</text></view>
+    <view class="sub">留言署名：{{row.authorName}}</view>
+    <view wx:if="{{box === 'shelved'}}" class="sub">可恢复至 {{row.untilText}}</view>
+    <view wx:elif="{{row.confirmName}}" class="reason">原图鉴猫名：{{row.confirmName}}。与投稿不同；确认内容属于这只猫后，再通过。</view>
+    <view wx:elif="{{row.lookupFailed}}" class="reason">档案未核实，尚未通过。</view>
+    <view wx:else class="sub">通过前将按编号核实原图鉴档案。</view>
+    <view class="bodytxt">{{row.comment}}</view><view wx:if="{{row.stars}}" class="stars">评分 {{row.stars}}</view>
+    <view wx:if="{{row.photos.length}}" class="photos"><button wx:for="{{row.photos}}" wx:key="id" wx:for-item="img" class="thumb" data-id="{{row.id}}" data-photo="{{img.id}}" bindtap="openPhoto" aria-label="查看待审配图"><image wx:if="{{img.src}}" src="{{img.src}}" mode="aspectFill"/><text wx:else>{{img.failed?'点此重试':'载入中'}}</text></button></view>
+    <block wx:if="{{box === 'queue'}}"><input class="reasonfield" value="{{row.draft}}" data-id="{{row.id}}" aria-label="退回原因" placeholder="退回时，请填写原因" bindinput="changeReason" disabled="{{busy}}" maxlength="120"/>
+    <view class="decisions"><button bindtap="decide" data-id="{{row.id}}" data-decision="approve" disabled="{{busy || loading}}">{{row.confirmName?'按档案猫名确认通过':(row.lookupFailed?'重新核实并通过':'核实并通过')}}</button><button bindtap="decide" data-id="{{row.id}}" data-decision="reject" disabled="{{busy || loading}}">退回</button><button bindtap="shelfAction" data-id="{{row.id}}" disabled="{{busy || loading}}">收起</button></view></block>
+    <view wx:else class="decisions"><button bindtap="shelfAction" data-id="{{row.id}}" disabled="{{busy || loading}}">恢复到待审核</button></view>
+  </view>
+  <button wx:if="{{hasMore}}" class="wide" bindtap="more" disabled="{{busy || loading}}">{{loading?'加载中…':'加载更多'}}</button>
+ </block>
+</view>
+

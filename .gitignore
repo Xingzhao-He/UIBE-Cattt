@@ -1,0 +1,7 @@
+node_modules/
+!cloudfunctions/catAtlasNotes/vendor/sharp-runtime/node_modules/
+project.private.config.json
+.env*
+*.pem
+*.key
+*.log

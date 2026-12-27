@@ -1,0 +1,26 @@
+<view class="card">
+  <view class="heading">
+    <text class="title">猫咪评分</text>
+    <button class="link" wx:if="{{phase==='ready'}}" bindtap="reload" aria-label="刷新猫咪评分">刷新</button>
+  </view>
+  <view wx:if="{{phase==='loading'}}" class="hint">正在读取评分…</view>
+  <view wx:elif="{{phase==='error'}}" class="failure">
+    <text class="hint">{{errorText}}</text><button class="link" bindtap="reload">重试</button>
+  </view>
+  <block wx:else>
+    <view class="summary" wx:if="{{count>0}}">
+      <text class="number">{{averageText}}</text><text class="hint"> / 5 分 · {{count}} 人评分</text>
+    </view>
+    <view wx:else class="empty">还没有人评分，来点亮第一颗星吧。</view>
+    <view class="mine"><text>我的评分</text><text class="mine-value">{{mine ? mine+' 星' : '尚未评分'}}</text></view>
+    <view class="stars">
+      <button wx:for="{{stars}}" wx:key="*this" class="star {{selected>=item?'lit':''}}" disabled="{{phase==='saving'}}" aria-label="{{item}} 星" data-n="{{item}}" bindtap="pick">{{selected>=item ? '★':'☆'}}</button>
+    </view>
+    <view class="foot">
+      <text class="hint">{{selected && selected!==mine ? '已选 '+selected+' 星，提交后生效' : '每人一票，可随时改分'}}</text>
+      <button class="submit" bindtap="submit" loading="{{phase==='saving'}}" disabled="{{phase==='saving'||!selected||mine===selected}}">{{mine ? '更新评分' : '提交评分'}}</button>
+    </view>
+    <view wx:if="{{errorText}}" class="error">{{errorText}}</view>
+    <view wx:elif="{{savedText}}" class="saved">{{savedText}}</view>
+  </block>
+</view>

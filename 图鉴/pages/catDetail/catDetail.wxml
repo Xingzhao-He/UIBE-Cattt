@@ -1,0 +1,245 @@
+<view wx:if="{{!loaded}}" style="padding:60rpx 24rpx;text-align:center;">{{loadError || '正在读取档案…'}}</view>
+<block wx:if="{{loaded}}">
+<view style="display:flex;justify-content:center;">
+  <swiper wx:if="{{cat.photos.length}}" bindchange="onPhotoSlideChange" indicator-dots="{{cat.photos.length > 1}}" indicator-color="rgba(255,255,255,0.6)" indicator-active-color="#fff" duration="300" style="width:90%;height:500rpx;border-radius:16rpx;overflow:hidden;">
+    <swiper-item wx:for="{{cat.photos}}" wx:key="*this">
+      <photo-image wx:if="{{index === 0 || (index >= activePhotoIndex - 1 && index <= activePhotoIndex + 1)}}" src="{{item}}" candidates="{{coverCandidates}}" lazy="{{false}}" show-pending="{{true}}" show-fallback="{{true}}" hint="这张照片暂不可用" mode="aspectFill" bind:phototap="previewImage" style="display:block;width:100%;height:100%;"></photo-image>
+    </swiper-item>
+  </swiper>
+  <photo-image wx:else candidates="{{coverCandidates}}" lazy="{{false}}" show-pending="{{true}}" hint="暂无封面" mode="widthFix" bind:phototap="previewImage" style="display:block;width:90%;border-radius:16rpx;"></photo-image>
+</view>
+<view class="itemname1">
+  <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+    <view class="cat-card">{{cat.displayName || cat.name}}</view>
+    <text wx:if="{{roleUnavailable}}" bindtap="retryRole" style="color:#626262;font-size:24rpx;">身份暂未确认，点此重试</text>
+    <button wx:if="{{canEditCat}}" size="mini" catchtap="editThisCat" style="margin:12rpx 0 0;color:#94070a;">编辑{{cat.displayName || cat.name}}的档案与头像</button>
+  </view>
+  <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+    <!-- 猫叫声 -->
+    <view class="sound">
+      <block wx:for="{{audioArr}}" wx:key="src" wx:for-item="v" wx:for-index="key">
+        <!-- 默认状态 未播放 -->
+        <view wx:if="{{!v.bl}}" bindtap='audioPlay' data-key="{{key}}" aria-label="播放第 {{key+1}} 段猫叫声">
+          <image class="play" src="/pages/images/play.png"></image>
+        </view>
+        <!-- 当前正在播放状态 -->
+        <view wx:if="{{v.bl}}" bindtap='audioStop' data-key="{{key}}" aria-label="停止播放">
+          <image class="play" src="/pages/images/pause.png"></image>
+        </view>
+      </block>
+    </view>
+  </view>
+</view>
+
+<cat-community id="catCommunity" cat-id="{{cat._id}}" cat-name="{{cat.displayName || cat.name}}" open-comments="{{openComments}}">
+
+<view class="itemname1">
+  <view wx:if="{{cat.nickName}}" class="flex-wrp" style="flex-direction:column;">
+    <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+      <text user-select="true">昵称</text>
+    </view>
+    <view class="itemname2">
+      <text user-select="true">{{cat.nickName}}</text>
+    </view>
+  </view>
+  <view wx:if="{{cat.furColor}}" class="flex-wrp" style="flex-direction:column;">
+    <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+      <text user-select="true">毛色</text>
+    </view>
+    <view class="itemname2">
+      <text user-select="true">{{cat.furColor}}</text>
+    </view>
+  </view>
+  <view wx:if="{{cat.gender}}" class="flex-wrp" style="flex-direction:column;">
+    <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+      <text user-select="true">性别</text>
+    </view>
+    <view class="itemname2">
+      <text user-select="true">{{cat.gender}}</text>
+    </view>
+  </view>
+  <view wx:if="{{cat.status}}" class="flex-wrp" style="flex-direction:column;">
+    <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+      <text user-select="true">状况</text>
+    </view>
+    <view class="itemname2">
+      <text user-select="true">{{statusLabel}}</text>
+    </view>
+  </view>
+  <view wx:if="{{cat.isSterilization}}" class="flex-wrp" style="flex-direction:column;">
+    <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+      <text user-select="true">绝育情况</text>
+    </view>
+    <view class="itemname2">
+      <text user-select="true">{{cat.isSterilization}}</text>
+    </view>
+  </view>
+  <view wx:if="{{cat.sterilizationTime}}" class="flex-wrp" style="flex-direction:column;">
+    <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+      <text user-select="true">绝育时间</text>
+    </view>
+    <view class="itemname2">
+      <text user-select="true">{{cat.sterilizationTime}}</text>
+    </view>
+  </view>
+  <view wx:if="{{cat.birthTime}}" class="flex-wrp" style="flex-direction:column;">
+    <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+      <text user-select="true">出生时间</text>
+    </view>
+    <view class="itemname2">
+      <text user-select="true">{{cat.birthTime}}</text>
+    </view>
+  </view>
+  <!-- <view wx:if="{{cat.location}}" class="flex-wrp" style="flex-direction:column;">
+    <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+      <text user-select="true">出没地点</text>
+    </view>
+    <view class="itemname2">
+      <text user-select="true">{{cat.location}}</text>
+    </view>
+  </view> -->
+  <view wx:if="{{cat.character}}" class="flex-wrp" style="flex-direction:column;">
+    <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+      <text user-select="true">性格</text>
+    </view>
+    <view class="itemname2">
+      <text user-select="true">{{cat.character}}</text>
+    </view>
+  </view>
+  <view wx:if="{{cat.firstSightingTime}}" class="flex-wrp" style="flex-direction:column;">
+    <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+      <text user-select="true">第一次目击时间</text>
+    </view>
+    <view class="itemname2">
+      <text user-select="true">{{cat.firstSightingTime}}</text>
+    </view>
+  </view>
+  <view wx:if="{{cat.missingTime}}" class="flex-wrp" style="flex-direction:column;">
+    <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+      <text user-select="true">失踪时间</text>
+    </view>
+    <view class="itemname2">
+      <text user-select="true">{{cat.missingTime}}</text>
+    </view>
+  </view>
+  <view wx:if="{{cat.deliveryTime}}" class="flex-wrp" style="flex-direction:column;">
+    <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+      <text user-select="true">送养时间</text>
+    </view>
+    <view class="itemname2">
+      <text user-select="true">{{cat.deliveryTime}}</text>
+    </view>
+  </view>
+  <view wx:if="{{cat.deathTime}}" class="flex-wrp" style="flex-direction:column;">
+    <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+      <text user-select="true">离世时间</text>
+    </view>
+    <view class="itemname2">
+      <text user-select="true">{{cat.deathTime}}</text>
+    </view>
+  </view>
+  <view wx:if="{{cat.deathReason}}" class="flex-wrp" style="flex-direction:column;">
+    <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+      <text user-select="true">离世原因</text>
+    </view>
+    <view class="itemname2">
+      <text user-select="true">{{cat.deathReason}}</text>
+    </view>
+  </view>
+  <view wx:if="{{cat.appearance}}" class="flex-wrp" style="flex-direction:column;">
+    <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+      <text user-select="true">个猫简介</text>
+    </view>
+    <view class="itemname2">
+      <text user-select="true">{{cat.appearance}}</text>
+    </view>
+  </view>
+  <view wx:if="{{cat.moreInformation}}" class="flex-wrp" style="flex-direction:column;">
+    <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+      <text user-select="true">更多</text>
+    </view>
+    <view class="itemname2">
+      <text user-select="true">{{cat.moreInformation}}</text>
+    </view>
+  </view>
+  <view wx:if="{{cat.relationship}}" class="flex-wrp" style="flex-direction:column;">
+    <view style='flex-shrink:0; box-sizing:border-box; width:350rpx;'>
+      <text user-select="true">关系</text>
+    </view>
+    <view class="itemname2">
+      <text user-select="true">{{cat.relationship}}</text>
+    </view>
+  </view>
+</view>
+
+<navigator wx:if="{{careCard}}" url="{{careCard.url}}" hover-class="none" class="care-entry"><view class="care-entry-sub">{{cat.displayName || cat.name}}的近期活动 · {{careCard.date}}</view><view class="care-entry-text">{{careCard.title}}　›</view></navigator>
+<view wx:if="{{relatedCatsId}}" class="itemname1">
+  <view wx:if="{{relatedCatsId.length}}" style="width:100%;margin-bottom:10rpx;">相关猫咪 · 点头像查看对方档案</view>
+  <navigator style='margin-right:20rpx;' hover-class="none" wx:for="{{relatedCatsId}}" wx:key="_id" url="/pages/catDetail/catDetail?_id={{item._id}}">
+    <view style='flex-shrink:0; box-sizing:border-box; width:90rpx;'>
+      <photo-image round-avatar="{{true}}" mode="aspectFill" style="margin-top:10rpx;width:90rpx;height:90rpx;" candidates="{{item.avatarCandidates}}" hint="暂无图"></photo-image>
+      <view style="text-align: center; margin-bottom: 40rpx; color:#353535;"> \n {{relatedCatsId[index].displayName || relatedCatsId[index].name}} </view>
+    </view>
+  </navigator>
+</view>
+
+<text> \n </text>
+
+<block wx:for="{{MovieNums}}" wx:key="_id">
+  <view style="display:flex; justify-content:center; align-items:center;">
+    <video mode="widthFix" class="cat_image" src="{{url}}{{cat.name}}{{item.num}}.mp4" style="width: 90%;">
+    </video>
+  </view>
+  <text> \n </text>
+</block>
+
+<view wx:if="{{cat.relationshipGraphs && cat.relationshipGraphs.length > 0}}" class="itemname1" style="flex-direction: column; align-items: center; margin-top: 20rpx;">
+  
+  <view style='box-sizing:border-box; width:90%; margin-bottom: 20rpx;'>
+    <text user-select="true" style="font-weight: bold; color: #353535;">猫咪关系图</text>
+  </view>
+
+  <block wx:for="{{cat.relationshipGraphs}}" wx:key="index" wx:for-item="group" wx:for-index="groupIndex">
+    
+    <view wx:if="{{group.images.length === 1}}" style="display:flex; justify-content:center; align-items:center; width: 100%; margin-bottom: 20rpx;">
+      <photo-image 
+        mode="widthFix" 
+        bind:phototap='previewRelationImage' hint="关系图暂不可用" 
+        data-src="{{group.images[0]}}" 
+        data-groupindex="{{groupIndex}}"
+        src="{{group.images[0]}}" 
+        style="width: 90%; border-radius: 16rpx; border: 2rpx solid #eee;"
+      ></photo-image>
+    </view>
+
+    <swiper 
+      wx:if="{{group.images.length > 1}}"
+      indicator-dots="true" 
+      indicator-color="rgba(0, 0, 0, 0.3)" 
+      indicator-active-color="#353535"
+      style="width: 90%; height: 500rpx; border-radius: 16rpx; border: 2rpx solid #eee; margin-bottom: 20rpx; overflow: hidden; background: #f8f8f8;"
+    >
+      <block wx:for="{{group.images}}" wx:key="*this" wx:for-item="img">
+        <swiper-item style="display: flex; justify-content: center; align-items: center;">
+          <photo-image 
+            src="{{img}}" 
+            mode="aspectFit" 
+            bind:phototap='previewRelationImage' hint="关系图暂不可用" 
+            data-src="{{img}}" 
+            data-groupindex="{{groupIndex}}"
+            style="width: 100%; height: 100%;"
+          ></photo-image>
+        </swiper-item>
+      </block>
+    </swiper>
+    
+    <view wx:if="{{group.description}}" style="width: 90%; margin-bottom: 40rpx; background: #f8f8f8; padding: 20rpx; border-radius: 12rpx; box-sizing: border-box;">
+      <text user-select="true" style="color: #666; font-size: 28rpx; line-height: 1.6; word-break: break-all;">{{group.description}}</text>
+    </view>
+    
+  </block>
+  
+  <text> \n </text>
+</view>
+</cat-community>
+</block>

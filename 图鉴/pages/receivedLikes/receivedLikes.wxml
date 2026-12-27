@@ -1,0 +1,15 @@
+<view class="page">
+ <view class="title">我收到的赞</view>
+ <view wx:if="{{needsLogin}}" class="blank">请先用微信登录。<button bindtap="login">去我的登录</button></view>
+ <view wx:if="{{error}}" class="error">{{error}}<button bindtap="retry" disabled="{{loading}}">重试</button></view>
+ <view wx:if="{{loading && !ready}}" class="blank">正在读取点赞记录…</view>
+ <view wx:if="{{readError}}" class="error">{{readError}}</view>
+ <view wx:if="{{historicalCount}}" class="muted">不支持查看早期点赞明细（{{historicalCount}} 条）。</view>
+ <view wx:if="{{ready && !items.length && !error}}" class="blank">暂无可展示的点赞明细。</view>
+ <view wx:for="{{items}}" wx:key="id" class="record">
+  <view class="who">{{item.actorName || '同学'}} <text class="muted">{{item.canceled ? '已取消点赞' : '赞了你的留言'}}</text></view>
+  <view wx:if="{{item.deleted}}" class="muted">原留言已删除</view>
+  <block wx:else><button class="cat" bindtap="openCat" data-id="{{item.id}}">{{item.catName}} ›</button><view class="excerpt">{{item.commentExcerpt}}</view></block>
+ </view>
+ <button wx:if="{{ready && hasMore}}" bindtap="more" disabled="{{loading}}">{{loading ? '加载中…' : '查看更多'}}</button>
+</view>

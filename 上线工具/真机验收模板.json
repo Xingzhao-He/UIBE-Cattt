@@ -1,0 +1,121 @@
+{
+  "schema": 2,
+  "_填写": "本模板默认不通过。另存一份；只记录现场观察、时间、可回查的脱敏日志/截图编号，不填 OpenID、令牌、原始留言或照片。目标环境与真机环境分别记录，勿用本地测试代替。",
+  "appid": "touristappid",
+  "channel": "release",
+  "environment": "",
+  "buildRef": "",
+  "phone": {
+    "_填写": "同一构建两微信分别在手机首次登录、重开。平台填 ios/android/harmonyos，actorRef 用两个不同脱敏代号而非微信标识，clientAppid 来自真机 getAccountInfoSync，wechatContextAppid 来自云函数真实微信上下文核验。前置放行可用 trial；记录实际渠道、环境、构建标识及回执，不得把体验运行记作生产。",
+    "mode": "physical-wechat",
+    "buildRef": "",
+    "channel": "trial",
+    "environment": "",
+    "functionName": "catAtlasNotes",
+    "owner": {
+      "actorRef": "",
+      "role": "owner",
+      "platform": "",
+      "clientAppid": "",
+      "wechatContextAppid": "",
+      "sessionVerified": false,
+      "reopenSameAccount": false,
+      "evidence": ""
+    },
+    "student": {
+      "actorRef": "",
+      "role": "student",
+      "platform": "",
+      "clientAppid": "",
+      "wechatContextAppid": "",
+      "sessionVerified": false,
+      "reopenSameAccount": false,
+      "evidence": ""
+    },
+    "studentCanPostFiveStarsWithImage": false,
+    "studentDeniedReviewAndAtlasWrites": false,
+    "studentDeniedOthersPendingImage": false,
+    "ownerCanReview": false,
+    "approvedVisibleToStudent": false,
+    "withdrawUpdatesScore": false,
+    "evidence": ""
+  },
+  "database": {
+    "_填写": "这个构建的体验版和正式版共用正式留言服务，填写实际目标库的引擎和地域；不要填写开发预览库，也不要拿旧回执替代本构建的手机操作。",
+    "environment": "",
+    "region": "",
+    "engine": "",
+    "documentApi": "",
+    "collection": "mm_notes_v1",
+    "functionName": "catAtlasNotes",
+    "basicPermission": "none",
+    "imageRoute": "function-private-document",
+    "directReadDenied": false,
+    "directWriteDenied": false,
+    "transactionVerified": false,
+    "functionImageRoundTrip": false,
+    "unauthorizedImageDenied": false,
+    "indexesReady": false,
+    "evidence": ""
+  },
+  "checks": {
+    "notesDeployed": {
+      "pass": false,
+      "evidence": ""
+    },
+    "privateCollectionAndIndexes": {
+      "pass": false,
+      "evidence": ""
+    },
+    "ownerAndReviewersVerified": {
+      "pass": false,
+      "evidence": ""
+    },
+    "atlasNameUniquenessVerified": {
+      "pass": false,
+      "evidence": ""
+    },
+    "atlasGatewayDeployed": {
+      "pass": false,
+      "evidence": ""
+    },
+    "legacyAclCompatibility": {
+      "pass": false,
+      "evidence": ""
+    },
+    "directWritesDenied": {
+      "pass": false,
+      "evidence": ""
+    },
+    "careChannelVerified": {
+      "pass": false,
+      "evidence": ""
+    },
+    "productionPosterOffOrApproved": {
+      "pass": false,
+      "evidence": ""
+    },
+    "twoAdministratorsAndStudent": {
+      "pass": false,
+      "evidence": ""
+    },
+    "moderationAndPhotos": {
+      "pass": false,
+      "evidence": ""
+    },
+    "nativeShare": {
+      "pass": false,
+      "evidence": ""
+    }
+  },
+  "native": {
+    "_填写": "正式验收时由真实微信原生调用独立目标环境，验证客户端和云函数上下文。不填写 OPENID 内容，只记录是否存在。控制台模拟、同名环境、退款前的旧回执均不算。",
+    "linkedInOriginalApp": false,
+    "environment": "",
+    "appId": "",
+    "wechatContextAppid": "",
+    "openidPresent": false,
+    "service": "catAtlasNotes",
+    "evidence": ""
+  }
+}

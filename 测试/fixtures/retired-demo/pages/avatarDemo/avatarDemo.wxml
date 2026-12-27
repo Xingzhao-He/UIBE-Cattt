@@ -1,0 +1,11 @@
+<view class="page" wx:if="{{enabled}}">
+  <view class="eyebrow">本地样例 · 不写入猫咪档案</view>
+  <view class="head"><image class="portrait" src="{{preview || samplePath}}" mode="aspectFill"/><view><view class="name">等放饭</view><view class="hint">列表头像预览</view></view></view>
+  <view class="section">猫咪头像</view><view class="hint">单独设置头像，不会替换相册首图。</view>
+  <button class="primary" id="sample" disabled="{{busy}}" bindtap="sample">用示例照片试裁</button>
+  <button class="secondary" id="choose" disabled="{{busy}}" bindtap="choose">选择一张照片</button>
+  <button wx:if="{{preview}}" class="link" id="reset" disabled="{{busy}}" bindtap="reset">恢复默认头像</button>
+  <view class="hint notice" aria-role="status">{{notice}}</view>
+  <view class="section">原相册首图</view><image class="album" mode="aspectFit" src="{{samplePath}}"/>
+</view>
+<view wx:else class="page hint">此样例仅在微信开发者工具的开发版中开放。</view>

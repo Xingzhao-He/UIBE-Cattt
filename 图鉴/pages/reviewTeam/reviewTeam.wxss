@@ -1,0 +1,2 @@
+@import "../mine/mine.wxss";
+.review .subline{margin:12rpx 0}.review .action{display:block;text-align:left;color:#94070a;padding:14rpx 0}.review .note-input{min-height:80rpx;font-size:29rpx;border-bottom:1rpx solid #ddd}.review .sm{font-size:24rpx;color:#666}.review .confirm{border-left:4rpx solid #94070a;padding:0 18rpx}.review .record text{word-break:break-all}

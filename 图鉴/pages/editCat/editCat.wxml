@@ -1,0 +1,322 @@
+<view wx:if="{{!loaded}}" style="text-align:center; padding:70rpx 24rpx;">
+  <view>{{loadError || "正在读取档案…"}}</view>
+  <button wx:if="{{loadError}}" size="mini" bindtap="reloadRecord">重试读取</button>
+</view>
+<block wx:if="{{loaded}}">
+<view style="display:flex; justify-content:center; align-items:center;">
+  <swiper 
+    indicator-dots="{{cat.photos.length > 1}}" 
+    indicator-color="rgba(255, 255, 255, 0.6)" 
+    indicator-active-color="#ffffff"
+    duration="300"
+    wx:if="{{cat.photos && cat.photos.length > 0}}"
+    style="width: 90%; height: 500rpx; border-radius: 16rpx; overflow: hidden;"
+  >
+    <block wx:for="{{cat.photos}}" wx:key="*this">
+      <swiper-item>
+        <photo-image src="{{item}}" fallback="{{url}}{{cat.name}}.jpg" show-fallback="{{true}}" hint="照片暂不可用" mode="aspectFill" bind:phototap="previewImage" data-src="{{item}}" style="width: 100%; height: 100%;"></photo-image>
+      </swiper-item>
+    </block>
+  </swiper>
+
+  <photo-image 
+    wx:else
+    mode="widthFix" 
+    bind:phototap="previewImage" hint="暂无封面" 
+    class="cat_image" 
+    data-src="{{url}}{{cat.name}}.jpg" 
+    src="{{url}}{{cat.name}}.jpg" 
+    style="width: 90%; border-radius: 16rpx;"
+  ></photo-image>
+</view>
+
+
+<view wx:if="{{loaded && avatarAdmin}}" class="cat-avatar-section">
+  <view class="cat-avatar-line"><photo-image round-avatar="{{true}}" class="cat-avatar-preview" lazy="{{false}}" candidates="{{avatarChoices}}" mode="aspectFill" hint="暂无图"></photo-image>
+    <view><view class="cat-avatar-title">猫咪头像 · {{cat.displayName || cat.name}}</view><view class="cat-avatar-hint">{{avatarPreviewUrl ? '自定义头像' : '跟随原图鉴显示'}}{{avatarChanged ? ' · 待提交' : ''}}</view></view>
+  </view>
+  <view class="cat-avatar-actions"><button size="mini" bindtap="chooseAvatar" disabled="{{avatarBusy || saving || pendingUploads || failedUploads}}">{{avatarBusy ? '正在处理…' : '选图并裁剪'}}</button><button wx:if="{{avatarPreviewUrl}}" size="mini" bindtap="resetAvatar" disabled="{{avatarBusy || saving || pendingUploads || failedUploads}}">恢复默认</button></view>
+  <view class="cat-avatar-hint">仅更改列表小头像，不改变相册与档案首图。</view>
+  <view wx:if="{{avatarHint}}" class="cat-avatar-hint" aria-live="polite">{{avatarHint}}</view>
+  <view wx:if="{{avatarError}}" class="cat-avatar-error" role="alert">{{avatarError}}</view>
+  <block wx:if="{{avatarBusy}}"><image wx:for="{{uploadProbes}}" wx:key="id" data-probe="{{item.id}}" src="{{item.src}}" lazy-load="{{false}}" bindload="onUploadProbeLoad" binderror="onUploadProbeError" aria-hidden="true" style="position:fixed;pointer-events:none;left:0;bottom:0;opacity:0;width:20rpx;height:20rpx;"/></block>
+</view>
+<view class="head1"><text user-select="true">猫咪大名</text></view>
+<input data-key='displayName' bindinput="inputText" class="edit-input" value="{{primaryNameDraft}}" maxlength="-1" disabled="{{saving}}" placeholder="填写猫咪大名（最多 24 个字）" />
+
+<view class="head1">
+  <text user-select="true">昵称</text>
+</view>
+<input data-key='nickName' bindinput="inputText" class="edit-input" value="{{cat.nickName}}" />
+
+<view class="head1">
+  <text user-select="true">个猫简介</text>
+</view>
+<input data-key='appearance' bindinput="inputText" class="edit-input" value="{{cat.appearance}}" />
+
+<view class="head1">
+  <text user-select="true">毛色分类</text>
+</view>
+<picker mode="selector" data-key='classification' bindchange="bindPickerChange" range="{{categoryLabels}}" value='{{picker_selected.classification}}'>
+  <view class="edit-input">
+    {{categoryLabels[picker_selected.classification] || cat.classification || '请选择毛色大类'}}
+  </view>
+</picker>
+
+<view class="head1">
+  <text user-select="true">毛色</text>
+</view>
+<input data-key='furColor' bindinput="inputText" class="edit-input" value="{{cat.furColor}}" />
+
+<view class="head1">
+  <text user-select="true">性别</text>
+</view>
+<view class="section">
+  <picker mode="selector" data-key='gender' bindchange="bindPickerChange" range="{{pickers.gender}}" value='{{picker_selected.gender}}'>
+    <view class="edit-input">
+      {{cat.gender}}
+    </view>
+  </picker>
+</view>
+
+<view class="head1">
+  <text user-select="true">是否寻找领养</text>
+</view>
+<picker mode="selector" data-key='isAdoption' bindchange="bindPickerChange" range="{{pickers.isAdoption}}" value='{{picker_selected.isAdoption}}'>
+  <view class="edit-input">
+    {{cat.isAdoption}}
+  </view>
+</picker>
+
+<view class="head1">
+  <text user-select="true">上传/管理猫咪照片（{{cat.photos.length || 0}}/9 张）</text>
+</view>
+<view class="edit-input" style="height: auto; padding: 20rpx 15rpx;">
+  <view wx:if="{{!cat.photos || !cat.photos.length}}" style="margin-bottom:12rpx;font-size:26rpx;color:#666;">相册还没有照片。可点「添加照片」。</view>
+  <view class="photo-list" style="display: flex; flex-wrap: wrap;">
+    <block wx:for="{{cat.photos}}" wx:key="*this">
+      <view class="photo-item" style="position: relative; display: inline-block; width: 160rpx; height: 160rpx; margin-right: 15rpx; margin-bottom: 15rpx;">
+        <photo-image src="{{item}}" mode="aspectFill" hint="原图未载入" bind:phototap="previewImage" data-url="{{item}}" style="width: 100%; height: 100%; border-radius: 8rpx;"></photo-image>
+        <view class="delete-btn" catchtap="deleteImage" data-index="{{index}}" style="position: absolute; top: -15rpx; right: -15rpx; background: rgba(0,0,0,0.6); color: #fff; width: 40rpx; height: 40rpx; text-align: center; line-height: 36rpx; border-radius: 50%; z-index: 10;">×</view>
+        
+        <view wx:if="{{index > 0}}" catchtap="movePhotoLeft" data-index="{{index}}" style="position: absolute; bottom: 0; left: 0; background: rgba(0,0,0,0.5); color: #fff; width: 45rpx; height: 40rpx; text-align: center; line-height: 36rpx; border-top-right-radius: 8rpx; border-bottom-left-radius: 8rpx; font-size: 24rpx; z-index: 10;">◀</view>
+        
+        <view wx:if="{{index < cat.photos.length - 1}}" catchtap="movePhotoRight" data-index="{{index}}" style="position: absolute; bottom: 0; right: 0; background: rgba(0,0,0,0.5); color: #fff; width: 45rpx; height: 40rpx; text-align: center; line-height: 36rpx; border-top-left-radius: 8rpx; border-bottom-right-radius: 8rpx; font-size: 24rpx; z-index: 10;">▶</view>
+      </view>
+    </block>
+
+    <view class="upload-btn" bindtap="chooseAndUploadImage" wx:if="{{!cat.photos || cat.photos.length < 9}}" style="width: 160rpx; height: 160rpx; border: 2rpx dashed #ccc; display: flex; flex-direction: column; justify-content: center; align-items: center; border-radius: 8rpx; background: #fff;">
+      <text class="plus-icon" style="font-size: 50rpx; color: #999;">+</text>
+      <text class="btn-text" style="font-size: 24rpx; color: #999;">添加照片</text>
+    </view>
+  </view>
+  <view wx:if="{{uploadGroup === -1 && (pendingUploads || failedUploads)}}" style="margin-top:12rpx;padding:14rpx;background:#fff6eb;font-size:26rpx;line-height:1.55;word-break:break-all">
+    <image wx:for="{{uploadProbes}}" wx:key="id" data-probe="{{item.id}}" src="{{item.src}}" mode="aspectFit" lazy-load="{{false}}" bindload="onUploadProbeLoad" binderror="onUploadProbeError" style="display:inline-block;width:36rpx;height:36rpx;vertical-align:middle;"></image>
+    <view wx:if="{{pendingUploads}}">{{uploadProbes.length ? '正在处理新照片…' : '正在上传新照片…'}}（还剩 {{pendingUploads}} 张）</view>
+    <block wx:if="{{failedUploads}}">
+      <text user-select="true">{{uploadErrorText}}。原照片保留。</text>
+      <button size="mini" bindtap="retryFailedUploads" disabled="{{pendingUploads || saving}}">重试新照片</button>
+      <button size="mini" bindtap="discardFailedUploads" disabled="{{pendingUploads || saving}}">忽略失败项</button>
+    </block>
+  </view>
+</view>
+
+<view class="head1">
+  <text user-select="true">上传/管理关系图 (支持多图编组与滑动)</text>
+</view>
+<view class="edit-input" style="height: auto; padding: 20rpx 15rpx; background: #fff;">
+  
+  <block wx:for="{{cat.relationshipGraphs}}" wx:key="index" wx:for-index="groupIndex">
+    <view style="margin-bottom: 30rpx; border: 2rpx solid #ddd; padding: 20rpx; border-radius: 12rpx; background: #fbfbfb;">
+      
+      <view wx:if="{{uploadGroup === groupIndex && pendingUploads}}">正在上传照片…<image wx:for="{{uploadProbes}}" wx:key="id" data-probe="{{item.id}}" src="{{item.src}}" mode="aspectFit" lazy-load="{{false}}" bindload="onUploadProbeLoad" binderror="onUploadProbeError" style="display:inline-block;width:36rpx;height:36rpx;vertical-align:middle;"></image></view>
+      <view wx:if="{{failedUploads && uploadGroup === groupIndex}}" style="background:#fff5e8;padding:14rpx;margin:10rpx 0;font-size:26rpx;">
+  <view>{{uploadErrorText}}。新图尚未加入本组，原图保留。</view>
+  <button size="mini" bindtap="retryFailedUploads" disabled="{{pendingUploads || saving}}">重试这批新图</button>
+  <button size="mini" bindtap="discardFailedUploads" disabled="{{pendingUploads || saving}}">忽略失败项</button>
+</view>
+<view style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20rpx;">
+        <text style="font-size: 28rpx; font-weight: bold; color: #333;">关系组 {{groupIndex + 1}}</text>
+        <view style="color: #e64340; font-size: 26rpx; padding: 10rpx;" catchtap="deleteRelationGroup" data-groupindex="{{groupIndex}}">删除本组</view>
+      </view>
+
+      <view class="photo-list" style="display: flex; flex-wrap: wrap; margin-bottom: 20rpx;">
+        <block wx:for="{{item.images}}" wx:for-item="img" wx:for-index="imgIndex" wx:key="*this">
+          <view class="photo-item" style="position: relative; display: inline-block; width: 160rpx; height: 160rpx; margin-right: 15rpx; margin-bottom: 15rpx;">
+            <photo-image src="{{img}}" mode="aspectFill" bind:phototap="previewRelationGraph" data-url="{{img}}" data-groupindex="{{groupIndex}}" hint="关系图未载入" style="width:100%;height:100%;border-radius:8rpx;"></photo-image>
+            <view class="delete-btn" catchtap="deleteRelationImage" data-groupindex="{{groupIndex}}" data-imgindex="{{imgIndex}}" style="position: absolute; top: -15rpx; right: -15rpx; background: rgba(0,0,0,0.6); color: #fff; width: 40rpx; height: 40rpx; text-align: center; line-height: 36rpx; border-radius: 50%; z-index: 10;">×</view>
+            
+            <view wx:if="{{imgIndex > 0}}" catchtap="moveRelationLeft" data-groupindex="{{groupIndex}}" data-imgindex="{{imgIndex}}" style="position: absolute; bottom: 0; left: 0; background: rgba(0,0,0,0.5); color: #fff; width: 45rpx; height: 40rpx; text-align: center; line-height: 36rpx; border-top-right-radius: 8rpx; border-bottom-left-radius: 8rpx; font-size: 24rpx; z-index: 10;">◀</view>
+            
+            <view wx:if="{{imgIndex < item.images.length - 1}}" catchtap="moveRelationRight" data-groupindex="{{groupIndex}}" data-imgindex="{{imgIndex}}" style="position: absolute; bottom: 0; right: 0; background: rgba(0,0,0,0.5); color: #fff; width: 45rpx; height: 40rpx; text-align: center; line-height: 36rpx; border-top-left-radius: 8rpx; border-bottom-right-radius: 8rpx; font-size: 24rpx; z-index: 10;">▶</view>
+          </view>
+        </block>
+        
+        <view class="upload-btn" bindtap="chooseAndUploadRelationImage" data-groupindex="{{groupIndex}}" style="width: 160rpx; height: 160rpx; border: 2rpx dashed #ccc; display: flex; justify-content: center; align-items: center; border-radius: 8rpx; background: #fff;">
+          <text style="font-size: 50rpx; color: #999;">+</text>
+        </view>
+      </view>
+      
+      <view>
+        <text style="font-size: 24rpx; color: #666; margin-bottom: 10rpx; display: block;">本组图片统一说明：</text>
+        <textarea 
+          data-groupindex="{{groupIndex}}" 
+          bindinput="inputRelationDesc" 
+          value="{{item.description}}" 
+          placeholder="如：大橘的家族图谱..." 
+          style="width: 100%; height: 100rpx; background: #fff; padding: 15rpx; border-radius: 8rpx; box-sizing: border-box; font-size: 26rpx; border: 2rpx solid #eee;"
+        ></textarea>
+      </view>
+
+    </view>
+  </block>
+  
+  <view bindtap="addNewRelationGroup" style="width: 100%; height: 80rpx; display: flex; justify-content: center; align-items: center; background: #f0f0f0; border-radius: 8rpx; color: #555; font-size: 28rpx; font-weight: bold;">
+    + 添加新的关系组
+  </view>
+  
+</view>
+
+<view class="head1">
+  <text user-select="true">加音频数</text>
+</view>
+<picker mode="selector" data-key='audioNumber' bindchange="bindPickerChange" range="{{pickers.audioNumber}}" value='{{picker_selected.audioNumber}}'>
+  <view class="edit-input">
+    {{cat.audioNumber}}
+  </view>
+</picker>
+
+<view class="head1">
+  <text user-select="true">状况</text>
+</view>
+<picker mode="selector" data-key='status' bindchange="bindPickerChange" range="{{statusLabels}}" value='{{picker_selected.status}}'>
+  <view class="edit-input">
+    {{statusLabels[picker_selected.status] || cat.status || '请选择状态大类'}}
+  </view>
+</picker>
+
+<view class="head1">
+  <text user-select="true">绝育情况</text>
+</view>
+<view class="section">
+  <picker mode="selector" data-key='isSterilization' bindchange="bindPickerChange" range="{{pickers.isSterilization}}" value='{{picker_selected.isSterilization}}'>
+    <view class="edit-input">
+      {{cat.isSterilization}}
+    </view>
+  </picker>
+</view>
+
+<view class="head1">
+  <text user-select="true">绝育时间</text>
+</view>
+<input data-key='sterilizationTime' bindinput="inputText" class="edit-input" value="{{cat.sterilizationTime}}" />
+
+
+<view class="head1">
+  <text user-select="true">出没地点</text>
+</view>
+<input data-key='location' bindinput="inputText" class="edit-input" value="{{cat.location}}" />
+
+<view class="head1">
+  <text user-select="true">出生时间</text>
+</view>
+<input data-key='birthTime' bindinput="inputText" class="edit-input" value="{{cat.birthTime}}" />
+
+<view class="head1">
+  <text user-select="true">性格</text>
+</view>
+<picker mode="selector" data-key='character' bindchange="bindPickerChange" range="{{pickers.character}}" value='{{picker_selected.character}}'>
+  <view class="edit-input">
+    {{cat.character}}
+  </view>
+</picker>
+
+<view class="head1">
+  <text user-select="true">第一次目击时间</text>
+</view>
+<input data-key='firstSightingTime' bindinput="inputText" class="edit-input" value="{{cat.firstSightingTime}}" />
+
+<view class="head1">
+  <text user-select="true">第一次被目击地点</text>
+</view>
+<input data-key='firstSightingLocation' bindinput="inputText" class="edit-input" value="{{cat.firstSightingLocation}}" />
+
+<view class="head1">
+  <text user-select="true">失踪时间</text>
+</view>
+<input data-key='missingTime' bindinput="inputText" class="edit-input" value="{{cat.missingTime}}" />
+
+<view class="cancel-container">
+  <view class="head1">送养时间</view>
+  <view data-key='deliveryTime' bindtap="cancelDate" class="cancel">✖️</view>
+</view>
+<picker mode="date" fields="month" data-key='deliveryTime' bindchange="bindDateChange" value='{{cat.deliveryTime}}'>
+  <view class="edit-input">
+    {{cat.deliveryTime}}
+  </view>
+</picker>
+
+<view class="head1">
+  <text user-select="true">离世时间</text>
+</view>
+<picker mode="date" fields="month" data-key='deathTime' bindchange="bindDateChange" value='{{cat.deathTime}}'>
+  <view class="edit-input">
+    {{cat.deathTime}}
+  </view>
+</picker>
+
+<view class="head1">
+  <text user-select="true">离世原因</text>
+</view>
+<input data-key='deathReason' bindinput="inputText" class="edit-input" value="{{cat.deathReason}}" />
+
+<view class="head1">
+  <text user-select="true">更多</text>
+</view>
+<input data-key='moreInformation' bindinput="inputText" class="edit-input" value="{{cat.moreInformation}}" />
+
+<view class="head1">
+  <text user-select="true">备注</text>
+</view>
+<input data-key='notes' bindinput="inputText" class="edit-input" value="{{cat.notes}}" />
+
+<view class="head1">
+  <text user-select="true">关系</text>
+</view>
+<input data-key='relationship' bindinput="inputText" class="edit-input" value="{{cat.relationship}}" />
+
+<view class="head1">
+  <text user-select="true">相关的猫，用一个空格隔开</text>
+</view>
+<input data-key='relatedCats' bindinput="inputText" class="edit-input" value="{{cat.relatedCats}}" />
+
+<view class="head1">
+  <text user-select="true">最后编辑者</text>
+</view>
+<view class="body">
+  <text user-select="true">{{cat.lastEditAdministrator}}</text>
+</view>
+
+<view class="head1">
+  <text user-select="true">最后编辑时间</text>
+</view>
+<view class="body">
+  <text user-select="true">{{cat.lastEditTime}}</text>
+</view>
+
+<text> \n </text>
+
+<view wx:if="{{pendingUploads}}" style="padding:18rpx;text-align:center;">正在上传或核对 {{pendingUploads}} 张新图，完成后才能保存。</view>
+<view wx:if="{{failedUploads}}" style="padding:16rpx;background:#fff5e8;text-align:center;">
+  <view>有 {{failedUploads}} 张新图尚未确认。{{uploadErrorText}}。请重试或忽略后再保存。</view>
+  <button size="mini" disabled="{{pendingUploads || saving}}" bindtap="retryFailedUploads">重试失败图片</button>
+  <button size="mini" disabled="{{pendingUploads || saving}}" bindtap="discardFailedUploads">忽略未上传图片</button>
+</view>
+<button class='primary' disabled="{{!loaded || saving || avatarBusy || pendingUploads || failedUploads}}" loading="{{saving}}" bindtap='upload' style="margin: 0;">确定提交</button>
+
+<text> \n </text>
+
+<button type="warn" disabled="{{!loaded || saving || pendingUploads}}" bindtap='delete' style="margin: 0 auto; width: 60%;">删除</button>
+
+<text> \n </text>
+</block>

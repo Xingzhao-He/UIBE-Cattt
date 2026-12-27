@@ -1,0 +1,6 @@
+<view class="box {{roundAvatar ? 'avatar-round' : ''}} {{!roundAvatar && mode === 'widthFix' ? 'natural' : ''}} {{showPending && waiting ? 'busy' : ''}}" bindtap="onTap">
+  <image wx:for="{{frame}}" wx:key="src" class="photo" src="{{item.src}}" data-src="{{item.src}}" mode="{{roundAvatar ? 'aspectFill' : mode}}" lazy-load="{{lazy}}" bindload="onLoaded" binderror="onError"></image>
+  <view wx:if="{{showPending && waiting}}" class="placeholder progress">正在读取照片…</view>
+  <view wx:if="{{!current}}" class="placeholder">{{hint}}</view>
+  <text wx:if="{{showFallback && usingFallback && !waiting}}" class="badge">已显示备用图</text>
+</view>

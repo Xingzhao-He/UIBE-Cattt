@@ -1,0 +1,76 @@
+<view class="care-page">
+ <view class="mast">对外经济贸易大学 · 爱心社</view>
+ <view class="care-title">{{scoped ? (entries.length && entries[0].catName ? entries[0].catName+'的近期活动' : '这只猫的近期活动') : (settings.title || '校园猫照护')}}</view>
+ <view class="intro" wx:if="{{!scoped && settings.intro}}">{{settings.intro}}</view>
+ <view wx:if="{{readNote}}" class="read-note" bindtap="refresh">{{readNote}}</view>
+ <view wx:if="{{accessNote && !readNote && !editor}}" class="read-note" bindtap="refresh" aria-role="button">{{accessNote}}</view>
+ <view wx:if="{{canManage && !editor}}" class="controls"><button class="quiet" bindtap="openEditor" data-key="record">＋ 发布活动</button><button wx:if="{{!scoped}}" class="quiet" bindtap="openEditor" data-key="settings">编辑照护资料</button></view>
+ <view wx:if="{{manageNote}}" class="muted" aria-role="status">{{manageNote}}</view>
+ <view wx:if="{{canManage && editor==='record'}}" class="paper">
+  <view class="section-heading">{{draftRecord.id?'编辑活动公示':'发布近期活动'}}</view>
+  <text class="field">日期</text><picker mode="date" value="{{draftRecord.date}}" data-key="date" bindchange="form" disabled="{{busy}}"><view class="input">{{draftRecord.date}}</view></picker>
+  <text class="field">关联猫咪（选填）</text><view class="muted">{{draftRecord.catName || (scoped ? '当前猫咪' : '全校活动，不指定猫咪')}}</view>
+  <block wx:if="{{!scoped}}"><view class="search-line"><input class="input" value="{{catQuery}}" maxlength="24" placeholder="输入猫咪档案里的名字" bindinput="queryCat" bindconfirm="findCat" disabled="{{busy}}"/><button class="mini" bindtap="findCat" disabled="{{busy}}">查找</button></view>
+   <button class="pick" wx:for="{{catChoices}}" wx:key="id" data-id="{{item.id}}" bindtap="chooseCat" disabled="{{busy}}">{{item.label}}　{{item.hint}}</button>
+   <button wx:if="{{draftRecord.catId}}" class="text-link" data-id="" bindtap="chooseCat" disabled="{{busy}}">取消关联</button></block>
+  <text class="field">标题</text><input class="input" value="{{draftRecord.title}}" data-key="title" bindinput="form" maxlength="80" placeholder="例如：本周猫屋清洁" disabled="{{busy}}"/>
+  <text class="field">活动内容</text><textarea class="input long" value="{{draftRecord.body}}" data-key="body" bindinput="form" maxlength="1600" placeholder="可以写活动时间、地点和进展" disabled="{{busy}}"/>
+ </view>
+ <view wx:if="{{canManage && editor==='settings'}}" class="paper">
+  <view class="section-heading">编辑照护资料</view><view class="muted">页面标题和简介留空时使用默认文字。</view>
+  <text class="field">页面标题</text><input class="input" value="{{draftSettings.title}}" data-key="title" bindinput="form" maxlength="32" disabled="{{busy}}"/>
+  <text class="field">页面简介</text><textarea class="input" value="{{draftSettings.intro}}" data-key="intro" bindinput="form" maxlength="500" disabled="{{busy}}"/>
+  <text class="field">捐款说明</text><textarea class="input" value="{{draftSettings.donationText}}" data-key="donationText" bindinput="form" maxlength="500" placeholder="可说明收款方、用途和公示方式" disabled="{{busy}}"/>
+  <text class="field">社团捐款二维码</text><image wx:if="{{newQr || draftSettings.donationImage}}" class="thumb" src="{{newQr || draftSettings.donationImage}}" mode="aspectFit"/>
+  <view class="controls"><button class="mini" bindtap="selectPhoto" data-key="newQr" disabled="{{busy}}">选择二维码</button><button wx:if="{{newQr || draftSettings.donationImage}}" class="text-link" bindtap="clearImage" data-key="donationImage" disabled="{{busy}}">移除</button></view>
+  <text class="field">首页海报</text><view class="muted">海报和收款码分开设置。只有保存并开启展示，其他同学才会在「查猫」首页看到海报。</view>
+  <image wx:if="{{newPoster || draftSettings.posterImage}}" class="thumb" src="{{newPoster || draftSettings.posterImage}}" mode="aspectFit"/>
+  <view class="controls"><button class="mini" bindtap="selectPhoto" data-key="newPoster" disabled="{{busy}}">选择首页海报</button><button wx:if="{{newPoster || draftSettings.posterImage}}" class="text-link" bindtap="localPreview" disabled="{{busy}}">预览海报</button><button wx:if="{{newPoster || draftSettings.posterImage}}" class="text-link" bindtap="clearImage" data-key="posterImage" disabled="{{busy}}">移除</button></view>
+  <view class="switch-line"><text>进入图鉴时展示海报</text><switch color="#8e2628" checked="{{draftSettings.posterEnabled}}" disabled="{{busy || !(newPoster || draftSettings.posterImage)}}" bindchange="togglePoster"/></view>
+ </view>
+ <view wx:if="{{canManage && editor && editor!=='statement'}}" class="editing-end">
+  <view class="msg" wx:if="{{editorMsg}}" aria-role="status">{{editorMsg}}</view>
+  <view class="controls">
+   <button class="primary" bindtap="save" disabled="{{busy || !readReady}}" loading="{{busy && !removing}}">保存</button>
+   <button class="quiet" bindtap="closeEditor" disabled="{{busy}}">退出编辑</button>
+   <button wx:if="{{canManage && editor==='record' && draftRecord.id && supportsDeleteRecord && readReady}}" class="delete-action" bindtap="deleteRecord" disabled="{{busy}}" loading="{{removing}}">删除活动</button>
+  </view>
+  <view wx:if="{{editor==='record' && draftRecord.id && readReady && !supportsDeleteRecord}}" class="muted">当前版本暂未开放活动删除。</view>
+ </view>
+ <view class="section"><view class="section-heading">近期活动公示</view>
+  <view wx:if="{{!entries.length}}" class="muted">{{scoped?'暂无与这只猫相关的活动公示。':'暂无近期活动公示。'}}</view>
+  <view class="entry" wx:for="{{entries}}" wx:key="id"><view class="meta">{{item.date}}<text wx:if="{{!scoped && item.catName}}">　{{item.catName}}</text></view>
+   <view class="entry-title">{{item.title}}</view><view class="entry-body">{{item.body}}</view>
+   <button wx:if="{{canManage && !editor && item.editable}}" class="text-link" data-key="record" data-id="{{item.id}}" bindtap="openEditor">编辑活动</button>
+  </view>
+ </view>
+ <block wx:if="{{!scoped}}">
+  <view wx:if="{{settings.donationText || settings.donationImage}}" class="section"><view class="section-heading">支持校园猫</view>
+   <view wx:if="{{settings.donationText}}" class="entry-body">{{settings.donationText}}</view>
+   <image wx:if="{{settings.donationImage}}" class="qr" src="{{settings.donationImage}}" mode="aspectFit" bindtap="qrPreview" aria-label="查看爱心社捐款二维码原图"/>
+  </view>
+  <view class="section">
+   <view class="section-bar"><view class="section-heading">收支公示</view><button wx:if="{{canManage && !editor}}" class="quiet" data-key="statement" bindtap="openEditor" disabled="{{!readReady || !supportsStatements}}">＋ 上传公示文件</button></view>
+   <view wx:if="{{canManage && readReady && !supportsStatements}}" class="muted">收支文件服务尚未就绪，请稍后重试。</view>
+   <view wx:if="{{canManage && editor==='statement'}}" class="paper">
+    <view class="section-heading">{{draftStatement.id?'编辑公示文件':'上传公示文件'}}</view>
+    <text class="field">公示标题</text><input class="input" value="{{draftStatement.title}}" data-key="title" bindinput="form" maxlength="80" placeholder="例如：11 月校园猫收支公示" disabled="{{busy}}"/>
+    <text class="field">公示日期</text><picker mode="date" value="{{draftStatement.date}}" data-key="date" bindchange="form" disabled="{{busy}}"><view class="input">{{draftStatement.date}}</view></picker>
+    <text class="field">公示文件</text>
+    <view class="file-choice" wx:if="{{chosenFile}}">{{chosenFile.name}} · {{chosenFile.sizeText}}</view><view wx:elif="{{draftStatement.fileUrl}}" class="muted">已保留原文件，可重新选择替换。</view>
+    <button class="mini" bindtap="selectStatement" disabled="{{busy}}">{{chosenFile || draftStatement.fileUrl ? '重新选择文件' : '从微信聊天选择文件'}}</button>
+    <view class="muted file-help">PDF、Excel 或 Word，最多 5 MB。文件将对同学公开，请先遮去个人信息。</view>
+    <view class="msg" wx:if="{{editorMsg}}" aria-role="status">{{editorMsg}}</view>
+    <view class="controls"><button class="primary" bindtap="save" disabled="{{busy || !readReady || !supportsStatements}}" loading="{{busy}}">{{draftStatement.id?'保存修改':'发布公示'}}</button><button class="quiet" bindtap="closeEditor" disabled="{{busy}}">取消</button></view>
+   </view>
+   <view wx:if="{{!statements.length && !accounts.length && editor!=='statement' && !readNote}}" class="muted">暂无已公开的收支文件。</view>
+   <view wx:for="{{statements}}" wx:key="id" class="entry"><view class="meta">{{item.date}} · {{item.typeText}} · {{item.sizeText}}</view>
+    <view class="entry-title">{{item.title}}</view><view class="controls"><button class="text-link" data-id="{{item.id}}" bindtap="openStatement" disabled="{{!!openingFile || !!editor}}" loading="{{openingFile===item.id}}">查看文件</button><button wx:if="{{canManage && !editor}}" class="text-link" data-key="statement" data-id="{{item.id}}" bindtap="openEditor">编辑公示</button></view>
+   </view>
+   <view wx:if="{{fileNotice}}" class="msg" aria-role="status">{{fileNotice}}</view>
+   <view wx:if="{{accounts.length}}" class="field">往期已公开明细</view>
+   <view wx:for="{{accounts}}" wx:key="id" class="entry"><view class="meta">{{item.date}}</view><view class="account-line"><text>{{item.purpose}}</text><text>{{item.flow}} {{item.money}} 元</text></view></view>
+  </view>
+ </block>
+ <view wx:if="{{canManage && previewSrc}}" class="preview" catchtouchmove="noop" bindtap="closePreview"><view class="preview-inner" catchtap="noop"><image mode="aspectFit" class="preview-img" src="{{previewSrc}}"/><button class="preview-close" bindtap="closePreview">关闭预览</button></view></view>
+</view>

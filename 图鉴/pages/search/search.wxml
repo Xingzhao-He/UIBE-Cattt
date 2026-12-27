@@ -1,0 +1,21 @@
+<view wx:if="{{appMismatch}}" class="search-feedback">{{sourceHint}}</view>
+<view wx:else class="circle">
+  <input class='search' auto-focus placeholder="请输入猫咪名称" bindconfirm="bindconfirmT" bindinput="bindKeyInput" placeholder-class="placeholder" />
+</view>
+
+<view class="container">
+  <view class="divLineLong"></view>
+</view>
+
+<block wx:for="{{cat}}" wx:key="_id">
+  <view class="catitem scored-cat" hover-class="none" data-cat-id="{{item._id}}" bindtouchstart="startCatRow" bindtouchcancel="cancelCatRow" catchtap="openCatRow" catchlongpress="holdCatRow">
+    <photo-image round-avatar="{{true}}" class="avator" candidates="{{item.avatarCandidates}}" mode="aspectFill" hint="暂无图"/>
+    <view class="cat-name">{{item.displayName || item.name}}</view>
+    <view wx:if="{{item.isAdoption}}" class="cat-adoption">{{item.isAdoption}}</view>
+    <text wx:if="{{rowRatingsEnabled}}" class="row-rating {{item.rowRating.kind}}">{{item.rowRating.label || '…'}}</text>
+  </view>
+  <view class="divLine"></view>
+</block>
+<view wx:if="{{searchState === 'loading'}}" class="search-feedback">正在查找…</view>
+<view wx:elif="{{searchState === 'empty'}}" class="search-feedback">没有找到匹配的猫咪，可以试试更短的名字。</view>
+<button wx:elif="{{searchState === 'error'}}" size="mini" class="search-retry" bindtap="retrySearch">搜索暂未完成，点此重试</button>

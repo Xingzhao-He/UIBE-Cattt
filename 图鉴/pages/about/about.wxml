@@ -1,0 +1,53 @@
+<view class="title">对外经济贸易大学爱心社</view>
+<navigator class="care-journal" hover-class="none" url="/pages/catCare/catCare"><view><view class="journal-title">校园猫照护</view><view class="journal-caption">近期活动公示 · 收支公示</view></view><text class="journal-arrow" aria-hidden="true">›</text></navigator>
+
+<view class="club-mark-wrap" bindtap="toggleClubMark" aria-role="button" aria-label="{{clubMarkExpanded?'收起社徽':'放大查看爱心社社徽'}}">
+  <image class="club-mark-image" src="/pages/images/club-mark.jpg" mode="widthFix" style="width:{{clubMarkExpanded?'100%':clubMarkWidth+'px'}};" aria-label="对外经济贸易大学爱心社社徽" />
+  <text class="club-mark-caption">{{clubMarkExpanded?'收起':'点图放大'}}</text>
+</view>
+
+<text> \n </text>
+
+<view class="head1">协会介绍</view>
+
+<view class="body">
+  对外经济贸易大学爱心社成立于 2000 年，是在校团委指导下，由同学们自发组成的非营利性志愿组织。
+</view>
+
+<view class="body">
+  爱心社源自第 21 届北京世界大学生运动会“彩虹工程志愿者”服务队。同学们在校园里喂养流浪猫、修缮猫屋。近期活动和收支文件，可在上方「校园猫照护」查看。
+</view>
+
+
+
+
+<view class="head1">特别说明</view>
+
+<view class="body">
+  本图鉴基于北大猫协开源项目《燕园猫速查手册》制作，增加了猫咪相册和关系图功能。
+</view>
+
+<text> \n </text>
+
+<view class="staff">
+  小程序开发：circle、Gemini&ChatGPT&锤锤
+</view>
+
+<view class="staff">
+  猫咪资料统计：汀柠、锤锤等</view>
+
+<view class="staff">
+  供图：锤锤、spring等
+</view>
+
+<text> \n </text>
+
+<view class="itemname1" style='margin-right:20rpx;'>
+  <view bindtap="naviToMini" style='flex-shrink:0; box-sizing:border-box; width:90rpx; margin-right:20rpx;'>
+    <image style="width:90rpx;height:90rpx;" src="/pages/images/circle.png"></image>
+    <view style="text-align: center;  color:#353535;"> \n 高校动保索引 </view>
+  </view>
+
+</view>
+
+<text> \n </text>

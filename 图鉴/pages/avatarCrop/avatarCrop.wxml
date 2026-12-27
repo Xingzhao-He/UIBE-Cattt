@@ -1,0 +1,12 @@
+<view class="crop-page">
+  <view class="title">{{catName ? '为「' + catName + '」裁剪头像' : '框选猫咪头像'}}</view>
+  <view class="hint">拖动照片，把猫脸放在圆圈里。相册原图不会改变。</view>
+  <view class="stage">
+    <canvas id="cropFrame" class="square" type="2d" disable-scroll="{{true}}" aria-label="拖动照片调整头像区域"
+      catchtouchstart="touchStart" catchtouchmove="touchMove" bindtouchend="touchEnd" bindtouchcancel="touchEnd"/>
+  </view>
+  <view wx:if="{{error}}" class="error" aria-role="alert">{{error}}</view>
+  <view wx:elif="{{!ready}}" class="hint">正在读取图片…</view>
+  <view class="zoomline"><text>缩放</text><slider id="zoom" class="slider" min="100" max="400" step="1" value="{{zoom}}" disabled="{{!ready || busy}}" bindchanging="changeZoom" bindchange="changeZoom" activeColor="#974748" block-size="20"/><text>{{zoom}}%</text></view>
+  <view class="actions"><button id="cancelCrop" bindtap="cancelCrop">取消</button><button id="confirmCrop" class="confirm" bindtap="confirmCrop" loading="{{busy}}" disabled="{{!ready || busy}}">使用此头像</button></view>
+</view>

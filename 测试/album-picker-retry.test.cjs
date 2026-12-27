@@ -1,0 +1,10 @@
+'use strict'
+const test=require('node:test'),a=require('node:assert/strict'),{createPage}=require('../图鉴/utils/catForm')
+function rig(picker){const messages=[];global.wx={showToast:o=>messages.push(o.title),...picker};global.getApp=()=>({globalData:{isAdministrator:true,url:'https://atlas.invalid'}})
+ const p=createPage(true);p._isNew=true;p.data.loaded=true;p.data.cat.photos=[];p.data.cat.relationshipGraphs=[{images:[]}];p.setData=x=>Object.assign(p.data,x);return {p,messages}}
+test('普通相册原生选图同步抛错释放占用且再次可选；晚到的第一次回调不影响第二次',()=>{let calls=0,first,second;const {p,messages}=rig({chooseMedia(opts){calls++;if(calls===1){first=opts;throw Error('NATIVE_SECRET')}second=opts}})
+ a.doesNotThrow(()=>p.chooseAndUploadImage());a.ok(!p._choosing);a.match(messages.at(-1),/选图|相册/);a.doesNotMatch(messages.at(-1),/NATIVE_SECRET/)
+ p.chooseAndUploadImage();a.equal(calls,2);a.ok(p._choosing);first.fail({errMsg:'chooseMedia:fail cancel'});a.ok(p._choosing);second.fail({errMsg:'chooseMedia:fail cancel'});a.ok(!p._choosing);a.equal(messages.length,1)})
+test('拒绝照片权限有指导；取消不打扰；关系相册与普通相册一致',()=>{let callback;const {p,messages}=rig({chooseMedia(opts){callback=opts}});p.chooseAndUploadRelationImage({currentTarget:{dataset:{groupindex:0}}});callback.fail({errMsg:'chooseMedia:fail auth deny'});a.ok(!p._choosing);a.match(messages.at(-1),/权限|设置/);p.chooseAndUploadImage();callback.fail({errMsg:'chooseMedia:fail cancel'});a.equal(messages.length,1);a.ok(!p._choosing)})
+test('缺少 chooseMedia 时回退旧选图；两个接口都缺失时提示且不锁定',()=>{let cb;const {p,messages}=rig({chooseImage(opts){cb=opts}});a.doesNotThrow(()=>p.chooseAndUploadImage());a.equal(cb.count,9);cb.fail({errMsg:'chooseImage:fail cancel'});a.equal(messages.length,0);delete wx.chooseImage;a.doesNotThrow(()=>p.chooseAndUploadImage());a.ok(!p._choosing);a.match(messages.at(-1),/微信|选图/);a.equal(p.data.cat.photos.length,0)})
+test('已离开页面的迟到回调不展示错误也不启动上传',()=>{let cb;const {p,messages}=rig({chooseMedia(o){cb=o}});p.chooseAndUploadImage();p._gone=true;cb.fail({errMsg:'chooseMedia:fail auth deny'});a.equal(messages.length,0);a.ok(!p._choosing)})

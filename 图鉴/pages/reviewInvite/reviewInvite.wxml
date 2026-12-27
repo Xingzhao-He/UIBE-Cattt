@@ -1,0 +1,10 @@
+<view class="review">
+ <view wx:if="{{!valid}}" class="blank">当前页面不可用，请返回图鉴。</view>
+ <block wx:else>
+  <view class="section-title">{{claimed ? '把确认卡发回给邀请人' : '你收到了一份邀请'}}</view>
+  <view class="sub subline">{{claimed ? '请在原来的微信私聊中发回，不要发到群聊。对方确认后，再到「我的」用这个微信登录。' : '邀请你协助审核贸猫猫的留言。使用当前微信领取，只有邀请人确认后才会生效。'}}</view>
+  <button wx:if="{{!claimed}}" class="wide" bindtap="claim" loading="{{busy}}" disabled="{{busy}}">领取确认卡</button>
+  <block wx:else><button class="wide" open-type="share" data-kind="receipt">私发确认卡</button></block>
+  <view wx:if="{{notice}}" class="sub note" aria-role="status">{{notice}}</view>
+ </block>
+</view>

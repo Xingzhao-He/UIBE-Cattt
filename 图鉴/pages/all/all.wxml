@@ -1,0 +1,12 @@
+<block wx:for="{{cat}}" wx:key="_id">
+  <view class="catitem scored-cat" hover-class="none" data-cat-id="{{item._id}}" bindtouchstart="startCatRow" bindtouchcancel="cancelCatRow" catchtap="openCatRow" catchlongpress="holdCatRow">
+    <photo-image round-avatar="{{true}}" candidates="{{item.avatarCandidates}}" class="avator" mode="aspectFill" hint="暂无图"/>
+    <view class="cat-name">{{item.displayName || item.name}}</view>
+    <view wx:if="{{item.isAdoption}}" class="cat-adoption">{{item.isAdoption}}</view>
+    <text wx:if="{{rowRatingsEnabled}}" class="row-rating {{item.rowRating.kind}}">{{item.rowRating.label || '…'}}</text>
+  </view><view class="divLine"></view>
+</block>
+<view wx:if="{{appMismatch}}" class="body">{{sourceHint}}</view>
+<view wx:elif="{{queryError}}" class="body" bindtap="retry">列表暂未加载，点此重试</view>
+<view wx:elif="{{loading && !cat.length}}" class="body">正在加载猫咪…</view>
+<view wx:elif="{{listRead && !loading && !cat.length}}" class="body">没有查到猫咪档案</view>

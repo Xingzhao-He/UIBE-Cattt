@@ -1,0 +1,29 @@
+<view class="review">
+ <view wx:if="{{checking && !allowed}}" class="blank">正在打开…</view>
+ <view wx:elif="{{!allowed}}" class="blank">当前页面不可用，请返回图鉴。</view>
+ <block wx:else>
+  <view class="section-title">审核成员</view>
+  <view class="sub subline">你是负责人。其他审核员可以处理留言，但不能添加或移除成员。</view>
+  <view wx:if="{{notice}}" class="note sub" aria-role="status">{{notice}}</view>
+  <view wx:if="{{error}}" class="err" aria-role="alert">{{error}}</view>
+  <view wx:if="{{claimLabel}}" class="confirm record"><view class="primary">确认邀请：{{claimLabel}}</view><view class="sub">这是你填写的备注。请核对私聊的发送人，再决定是否添加。</view><button class="action" bindtap="approve" disabled="{{busy || checking}}">确认添加审核员</button></view>
+  <view class="section-title">从已有留言添加</view>
+  <view class="sub">选择你认识的同学写的一条已通过留言。署名可以修改，请同时核对猫咪和留言内容。</view>
+  <button class="action" bindtap="toggleCandidates" disabled="{{busy || checking}}">{{showCandidates ? '收起留言' : '选择已通过的留言'}} ›</button>
+  <block wx:if="{{showCandidates}}">
+   <view wx:if="{{!candidates.length}}" class="sub">暂无可添加的留言作者，可改用下方的微信邀请。</view>
+   <view wx:for="{{candidates}}" wx:key="id" class="record"><view class="primary">{{item.authorName}} · {{item.catName}}</view><view class="sub">{{item.comment}}</view><button class="action" data-id="{{item.id}}" bindtap="promote" disabled="{{busy || checking}}">添加这条留言的作者</button></view>
+  </block>
+  <view class="section-title">邀请还没留言的同学</view>
+  <view class="sub">给邀请起个备注，私发给本人。对方发回确认卡后，你再确认添加；不要发到群聊。</view>
+  <input class="note-input" aria-label="邀请备注" placeholder="备注，例如：照护组小李" value="{{label}}" bindinput="labelInput" maxlength="16" disabled="{{busy || checking}}" />
+  <button class="action" bindtap="create" disabled="{{busy || checking}}">生成邀请</button>
+  <block wx:if="{{freshInvite}}"><button class="wide" open-type="share" data-kind="invite" disabled="{{busy || checking}}">私发邀请卡</button></block>
+  <view wx:for="{{invites}}" wx:key="id" class="record"><view class="rowtop"><text>{{item.label}}</text><button class="link" data-id="{{item.id}}" bindtap="cancel" disabled="{{busy || checking}}">撤销邀请</button></view><view class="sub">{{item.status==='claimed' ? '已领取，等待对方发回确认卡' : '等待领取'}} · 24小时有效</view></view>
+  <view class="section-title">已添加的审核员</view>
+  <view wx:if="{{outgoing}}" class="confirm record"><view class="primary">等待「{{outgoing.label}}」确认接任</view><view class="sub">请对方在 24 小时内打开「我的」确认。在那之前，你仍是负责人。</view><button class="action sm" bindtap="cancelHandoff" disabled="{{busy || checking}}">撤销转让</button></view>
+  <view wx:if="{{!reviewers.length}}" class="sub">暂未添加其他审核员。</view>
+  <view wx:for="{{reviewers}}" wx:key="id" class="record"><view class="rowtop"><text>{{item.label}}</text><button class="link" data-id="{{item.id}}" bindtap="remove" disabled="{{busy || checking}}">移除</button></view><view class="sub">名单标记 {{item.reference}}</view><view wx:if="{{item.sourceExcerpt}}" class="sub">「{{item.sourceCatName}}」的留言：{{item.sourceExcerpt}}</view><button wx:if="{{handoffAvailable && !outgoing}}" class="action sm" data-id="{{item.id}}" bindtap="startHandoff" disabled="{{busy || checking}}">转让负责人给这位审核员</button></view>
+  <button class="action sm" bindtap="reload" disabled="{{busy || checking}}">刷新名单</button>
+ </block>
+</view>

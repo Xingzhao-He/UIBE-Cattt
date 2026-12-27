@@ -1,0 +1,52 @@
+<view wx:if="{{enabled}}" class="overview">
+  <text class="kicker">同学评分</text>
+  <view class="scoreline" wx:if="{{count}}"><text class="score">★ {{average}}</text><text class="quiet"> / 5 · {{count}} 人评分</text></view>
+  <text wx:elif="{{loading}}" class="quiet">正在读取…</text>
+  <text wx:elif="{{listError}}" class="quiet">评分暂未加载</text>
+  <text wx:else class="quiet">暂无评分</text>
+</view>
+<view wx:if="{{enabled}}" class="tabs">
+  <button class="tab {{section === 'archive' ? 'chosen' : ''}}" bindtap="selectSection" data-value="archive">猫咪档案</button>
+  <button class="tab {{section === 'comments' ? 'chosen' : ''}}" bindtap="selectSection" data-value="comments">同学留言</button>
+</view>
+<view hidden="{{enabled && section !== 'archive'}}"><slot></slot></view>
+<view wx:if="{{enabled && section === 'comments'}}" class="community">
+  <view class="bar"><text class="h">同学留言</text><button wx:if="{{!writing}}" class="accent" bindtap="openWriter">写留言</button></view>
+  <view wx:if="{{notice}}" class="notice" aria-role="status">{{notice}}</view>
+  <view wx:if="{{writing}}" class="form">
+    <text class="formhead">给{{catName}}留言</text>
+    <textarea class="input" aria-label="留言内容" placeholder="今天遇见它时，发生了什么？" value="{{comment}}" bindinput="typeComment" disabled="{{sending}}" maxlength="200" auto-height="{{true}}"/>
+    <view class="bar"><text class="quiet">评分（选填）</text><button wx:if="{{stars}}" class="small" bindtap="pickStar" data-value="0" disabled="{{sending}}">取消评分</button></view>
+    <view class="stars"><button wx:for="{{levels}}" wx:key="*this" aria-label="{{item}} 星" class="star {{stars >= item ? 'on' : ''}}" data-value="{{item}}" bindtap="pickStar" disabled="{{sending}}">{{stars >= item ? '★' : '☆'}}</button></view>
+    <text class="quiet">照片（选填，最多 3 张）</text>
+    <view class="gallery">
+      <view wx:for="{{images}}" wx:key="key" class="draftpic">
+        <image class="thumb" src="{{item.path}}" mode="aspectFill" data-value="{{item.key}}" bindtap="previewDraft" aria-label="预览所选照片"/>
+        <view wx:if="{{item.state === 'uploading' || item.state === 'wait'}}" class="piclabel">上传中…</view>
+        <button wx:if="{{item.state === 'failed'}}" class="retry" data-value="{{item.key}}" bindtap="retryPhoto" disabled="{{sending}}" aria-label="重试上传这张照片">上传失败 · 重试</button>
+        <button class="remove" bindtap="removePhoto" data-value="{{item.key}}" disabled="{{sending}}" aria-label="移除这张照片">移除</button>
+      </view>
+      <button wx:if="{{images.length < 3}}" class="add" aria-label="添加照片" bindtap="choose" disabled="{{sending}}">＋ 照片</button>
+    </view>
+    <block wx:for="{{images}}" wx:key="key"><text wx:if="{{item.state === 'failed' && item.error}}" class="error photo-error" aria-role="alert">第 {{index + 1}} 张：{{item.error}}</text></block>
+    <text wx:if="{{formError}}" class="error" aria-role="alert">{{formError}}</text>
+    <view class="bar foot"><text class="quiet">审核通过后对同学可见</text><button class="primary" loading="{{sending}}" disabled="{{sending}}" bindtap="send">提交审核</button></view>
+  </view>
+  <view wx:for="{{items}}" wx:key="id" wx:for-item="entry" class="post">
+    <view class="post-meta"><text class="by">{{entry.user}}</text><text wx:if="{{entry.day}}" class="date">{{entry.day}}</text></view>
+    <text wx:if="{{entry.stars}}" class="voteline">★ {{entry.stars}} 星</text>
+    <text class="bodycopy" user-select="true">{{entry.comment}}</text>
+    <button class="comment-like {{entry.liked ? 'is-liked' : ''}}" bindtap="like" data-id="{{entry.id}}" disabled="{{entry.likeBusy}}" loading="{{entry.likeBusy}}" aria-label="{{entry.liked ? '取消点赞' : '点赞'}}，{{entry.likeCount}} 个赞">{{entry.liked ? '♥ 已赞' : '♡ 赞'}} {{entry.likeCount}}</button>
+    <view wx:if="{{entry.pictures.length}}" class="gallery">
+      <view wx:for="{{entry.pictures}}" wx:key="id" class="publicpic" data-id="{{item.id}}" data-row="{{entry.id}}" bindtap="toastImage">
+        <image wx:if="{{item.src}}" class="thumb" mode="aspectFill" src="{{item.src}}" data-id="{{item.id}}" data-row="{{entry.id}}" binderror="lostImage" aria-label="查看留言照片"/>
+        <text wx:else class="placeholder">{{item.failed ? '未加载 · 重试' : '加载中…'}}</text>
+      </view>
+    </view>
+  </view>
+  <text wx:if="{{loading}}" class="empty">正在读取留言…</text>
+  <view wx:elif="{{listError}}" class="bar"><text class="error" aria-role="alert">{{listError}}</text><button class="accent" bindtap="refresh">重试</button></view>
+  <text wx:elif="{{!items.length}}" class="empty">这里还没有审核通过的留言。</text>
+  <button wx:elif="{{hasMore}}" class="next" bindtap="more">查看更多留言</button>
+</view>
+<canvas type="2d" id="note-image-canvas" class="note-image-canvas" aria-hidden="true"/>

@@ -1,0 +1,42 @@
+<care-poster wx:if="{{!appMismatch}}" />
+<view wx:if="{{!appMismatch}}" class="circle">
+  <view class="avator"><image lazy-load="{{true}}" bindtap="imageTap" class="avatar-native" src="/pages/images/club-mark.jpg" mode="aspectFill"/></view>
+  <navigator class="circle" url="/pages/search/search"><text class="search">点击搜索</text></navigator>
+</view>
+<block wx:if="{{isAdmin}}">
+  <view class="admin-actions">
+  <button size="mini" bindtap="manageCategories">分类管理</button>
+  <button size="mini" bindtap="imageTap">新增猫咪</button>
+</view>
+  <view class="admin-note">这里管理正式图鉴。长按猫咪列表中的一只猫，可编辑档案和头像。</view>
+</block>
+<view wx:if="{{roleUnavailable}}" class="status-note" bindtap="retryRole">暂未确认当前微信身份，点此重试</view>
+<view wx:if="{{appMismatch}}" class="status-note">{{sourceHint}}</view>
+<view wx:elif="{{catalogError}}">
+  <view class="status-note" bindtap="onShow">分类暂未加载，点此重试</view>
+  <navigator class="catitem" url="/pages/all/all?scope=all"><text class="cat-name">查看全部猫咪</text></navigator><view class="divLine"></view>
+</view>
+<view wx:elif="{{!catalogReady}}" class="status-note">正在加载分类…</view>
+<scroll-view wx:if="{{catalogReady}}" scroll-x="{{true}}" class="status-scroll">
+  <view class="navbar"><text wx:if="{{!hasHealthy}}" data-key="" class="item {{!currentStatus?'active':''}}" bindtap="navbarTap">按毛色</text><text wx:for="{{statusItems}}" wx:key="key" data-key="{{item.key}}" class="item {{currentStatus==item.key?'active':''}}" bindtap="navbarTap">{{item.label}}</text></view>
+</scroll-view>
+<view wx:if="{{catalogReady && (!currentStatus || currentStatus==='健康')}}"><text> \n </text>
+  <block wx:for="{{furItems}}" wx:key="key">
+    <navigator url="{{item.browseUrl}}"><view class="catitem">
+      <photo-image class="avator" round-avatar="{{true}}" src="{{item.icon}}" fallback="{{item.originalIcon || '/pages/images/club-mark.jpg'}}" mode="aspectFill"/>
+      <view class="cat-name">{{item.label}}</view>
+    </view></navigator><view class="divLine"></view>
+  </block>
+  <navigator url="/pages/all/all?scope={{hasHealthy?'healthy':'all'}}"><view class="catitem"><view class="avator"><image class="avatar-native" src="/pages/images/club-mark.jpg" mode="aspectFill"/></view><view class="cat-name">所有</view></view></navigator>
+  <view class="divLine"></view>
+</view>
+<view wx:elif="{{catalogReady}}">
+  <block wx:for="{{cat}}" wx:key="_id"><view class="catitem scored-cat" hover-class="none" data-cat-id="{{item._id}}" bindtouchstart="startCatRow" bindtouchcancel="cancelCatRow" catchtap="openCatRow" catchlongpress="holdCatRow">
+    <photo-image round-avatar="{{true}}" class="avator" candidates="{{item.avatarCandidates}}" mode="aspectFill"/><view class="cat-name">{{item.displayName || item.name}}</view>
+    <view wx:if="{{item.isAdoption}}" class="cat-adoption">{{item.isAdoption}}</view>
+    <text wx:if="{{rowRatingsEnabled}}" class="row-rating {{item.rowRating.kind}}">{{item.rowRating.label || '…'}}</text>
+  </view><view class="divLine"></view></block>
+  <view wx:if="{{queryError}}" class="status-note" bindtap="retryList">列表暂未加载，点此重试</view>
+  <view wx:elif="{{loading && !cat.length}}" class="status-note">正在加载猫咪…</view>
+  <view wx:elif="{{listRead && !loading && !cat.length}}" class="status-note">这个分类还没有猫咪</view>
+</view>

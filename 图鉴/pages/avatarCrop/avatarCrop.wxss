@@ -1,0 +1,13 @@
+.crop-page{padding:36rpx 32rpx 56rpx;color:#333}
+.title{font-size:34rpx;font-weight:600}
+.hint,.error{font-size:26rpx;line-height:1.6;margin-top:12rpx;color:#686868}
+.error{color:#973c3c}
+.stage{display:flex;justify-content:center;margin:32rpx 0 24rpx}
+.square{display:block;width:600rpx;height:600rpx;background:#f2f1ee}
+.zoomline,.actions{display:flex;align-items:center;justify-content:space-between}
+.zoomline{font-size:26rpx;color:#555}
+.slider{flex:1;margin-left:22rpx;margin-right:22rpx}
+.actions{margin-top:24rpx;gap:18rpx}
+.actions button{margin:0;flex:1;font-size:28rpx;border-radius:10rpx}
+.actions .confirm{color:#fff;background:#99484b}
+.actions .confirm[disabled]{color:#777;background:#eee}

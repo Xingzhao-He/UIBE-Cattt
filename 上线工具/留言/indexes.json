@@ -1,0 +1,14 @@
+{
+  "collection":"mm_notes_v1",
+  "indexes":[
+    {"name":"feed","fields":[["type",1],["status",1],["catId",1],["order",-1]]},
+    {"name":"my_notes","fields":[["type",1],["owner",1],["order",-1]]},
+    {"name":"user_approved","fields":[["type",1],["owner",1],["status",1],["order",-1]]},
+    {"name":"review_queue","fields":[["type",1],["status",1],["shelved",1],["order",-1]]},
+    {"name":"review_shelf","fields":[["type",1],["status",1],["shelved",1],["shelfExpiresAt",-1],["order",-1]]},
+    {"name":"rate_older","fields":[["type",1],["catId",1],["owner",1],["order",-1]]},
+    {"name":"rate_newer","fields":[["type",1],["catId",1],["owner",1],["order",1]]},
+    {"name":"draft_expiry","fields":[["type",1],["note",1],["expiresAt",1]]},
+    {"name":"author_candidates","fields":[["type",1],["order",-1]]}
+  ]
+}

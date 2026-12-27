@@ -1,0 +1,15 @@
+'use strict'
+const test=require('node:test'),a=require('node:assert/strict'),file=require('../图鉴/utils/statementFile')
+const pdf=Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF'),data=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)
+function kit(b=pdf,reported=b.length){
+ const original='wxfile://tmp/opaque',store=new Map([[original,Buffer.from(b)]]),seen=[]
+ const fs={};for(const [k,fun] of Object.entries({stat:o=>({stats:{size:reported}}),copyFile:o=>{store.set(o.destPath,store.get(o.srcPath));return{}},readFile:o=>({data:data(store.get(o.filePath))}),unlink:o=>{a.notEqual(o.filePath,original);store.delete(o.filePath);return{}}}))fs[k]=o=>{seen.push(k);try{o.success(fun(o))}catch(e){o.fail(e)}}
+ return {api:{env:{USER_DATA_PATH:'wxfile://usr'},getFileSystemManager:()=>fs},store,seen,selected:{name:'凭据含姓名.PDF',path:original,size:b.length,type:'file'}}
+}
+function zip(names){const local=[],central=[];let pos=0;for(const n of names){const v=Buffer.from(n),x=Buffer.alloc(30),c=Buffer.alloc(46);x.writeUInt32LE(0x04034b50);x.writeUInt16LE(v.length,26);local.push(x,v);c.writeUInt32LE(0x02014b50);c.writeUInt16LE(v.length,28);c.writeUInt32LE(pos,42);pos+=30+v.length;central.push(c,v)}
+ const cd=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50);end.writeUInt16LE(names.length,8);end.writeUInt16LE(names.length,10);end.writeUInt32LE(cd.length,12);end.writeUInt32LE(pos,16);return Buffer.concat([...local,cd,end])}
+test('上传使用真实文件的大小、扩展名和MIME，不把选中文件名发到云端；成功或失败均清本机临时副本',async()=>{for(const error of [false,true]){const k=kit();let calls=0;const p=file.send(k.api,k.selected,async o=>{calls++;a.match(o.filePath,/^wxfile:\/\/usr\/mm-statement-[-a-z0-9]+\.pdf$/);a.deepEqual(k.store.get(o.filePath),pdf);a.equal(o.extension,'.pdf');a.equal(o.fileSize,pdf.length);a.deepEqual(o.headers,{contentType:'application/pdf'});if(error)throw Error('网络中断');return {fileUrl:'fixture'}})
+ if(error)await a.rejects(p,/网络中断/);else a.deepEqual(await p,{response:{fileUrl:'fixture'},format:'pdf',bytes:pdf.length});a.equal(calls,1);a.deepEqual(k.seen,['stat','copyFile','readFile','unlink']);a.deepEqual([...k.store.keys()],[k.selected.path])}})
+test('后缀/文件头/体积与来源不符，包含非法压缩包均不调用上传',async()=>{let count=0;const send=async()=>{count++};for(const q of [{path:'https://unrelated.example/a.pdf'},{name:'x.exe'},{size:5242881},{size:1},{name:'x.xlsx'},{name:'x.xls'}]){const k=kit();await a.rejects(()=>file.send(k.api,{...k.selected,...q},send));a.equal(k.store.size,1)}
+ const empty=Buffer.alloc(30);empty.writeUInt32LE(0x04034b50);const k=kit(empty);await a.rejects(()=>file.send(k.api,{...k.selected,name:'x.docx'},send));a.equal(count,0)})
+test('OOXML Word/Excel 具有不同内容包；普通 ZIP 或交换扩展名不被当成文档',()=>{for(const [ext,main,other] of [['xlsx','xl/workbook.xml','docx'],['docx','word/document.xml','xlsx']]){const src=data(zip(['[Content_Types].xml',main]));a.equal(file.isType(src,ext),true);a.equal(file.isType(src,other),false);a.equal(file.isType(data(zip([main])),ext),false)}})

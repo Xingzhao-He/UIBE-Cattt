@@ -1,0 +1,15 @@
+/*搜索框*/
+.search {
+  font-size: 32rpx;
+  margin-left: 50rpx;
+  height: 32rpx;
+  /* color: #94070a; */
+}
+
+.container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.search-feedback { color:#666; font-size:27rpx; text-align:center; margin:40rpx 24rpx; }
+.search-retry { display:block; margin:32rpx auto; width:fit-content; max-width:90%; color:#794744; background:#fbf4f2; }

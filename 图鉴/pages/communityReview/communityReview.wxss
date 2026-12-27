@@ -1,0 +1,3 @@
+@import "../mine/mine.wxss";
+.review-tabs{display:flex;gap:24rpx;margin:12rpx 0 20rpx}.review-tabs button{margin:0;padding:4rpx 0;background:transparent;color:#666;font-size:28rpx;border-radius:0}.review-tabs .selected{color:#94070a;border-bottom:3rpx solid #94070a}.shelf-help{margin:12rpx 0 20rpx}.decisions{flex-wrap:wrap}
+.review .bodytxt{margin-top:12rpx}.reasonfield{margin:16rpx 0;border:1rpx solid #ddd;padding:12rpx 16rpx;height:54rpx;border-radius:6rpx;font-size:27rpx}.decisions{display:flex;gap:32rpx}.decisions button{color:#94070a;padding:8rpx 8rpx 8rpx 0}

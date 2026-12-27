@@ -1,0 +1,33 @@
+<view class="catalog-page">
+  <block wx:if="{{allowed}}">
+    <view class="title">大类管理</view>
+    <view class="intro">改名不会改变猫咪的归类。只有空的大类才能删除，每组至少保留一个。</view>
+    <view class="tabs">
+      <button class="tab {{kind === 'fur' ? 'active' : ''}}" size="mini" bindtap="switchKind" data-kind="fur" disabled="{{busy || imageDraftKey}}">毛色大类</button>
+      <button class="tab {{kind === 'status' ? 'active' : ''}}" size="mini" bindtap="switchKind" data-kind="status" disabled="{{busy || imageDraftKey}}">状态大类</button>
+    </view>
+    <view class="bar">
+      <text>{{kind === 'fur' ? '毛色大类' : '状态大类'}}</text>
+      <button size="mini" bindtap="refresh" disabled="{{loading || busy || imageDraftKey}}">刷新</button>
+    </view>
+    <view wx:if="{{notice}}" class="notice">{{notice}}</view>
+    <view wx:if="{{loading}}" class="intro">正在读取共享分类…</view>
+    <view wx:for="{{items}}" wx:key="key" class="row">
+      <photo-image wx:if="{{kind==='fur'}}" class="category-image" round-avatar="{{true}}" mode="aspectFill" src="{{imageDraftKey===item.key ? imageDraftPath : item.icon}}" fallback="{{item.originalIcon || '/pages/images/club-mark.jpg'}}" />
+      <text class="row-label">{{item.label}}</text>
+      <view class="row-actions">
+        <button wx:if="{{kind==='fur'}}" size="mini" bindtap="pickIcon" data-key="{{item.key}}" disabled="{{!available || loading || busy || editor || imageDraftKey}}">换图</button>
+        <button size="mini" bindtap="start" data-key="{{item.key}}" disabled="{{!available || loading || busy || imageDraftKey}}">改名</button>
+        <button class="remove" size="mini" bindtap="remove" data-key="{{item.key}}" disabled="{{!available || !supportsRemove || loading || busy || editor || imageDraftKey}}">删除</button>
+      </view>
+    </view>
+    <view class="actions preview-actions" wx:if="{{imageDraftKey}}"><button size="mini" bindtap="cancelIcon" disabled="{{busy}}">放弃换图</button><button size="mini" bindtap="saveIcon" disabled="{{busy}}" loading="{{busy}}">保存图片</button></view>
+    <button class="add" wx:if="{{!editor}}" bindtap="start" disabled="{{!available || loading || busy || imageDraftKey}}">＋ 新增{{kind === 'fur' ? '毛色' : '状态'}}大类</button>
+    <view wx:if="{{editor}}" class="panel">
+      <view>{{editKey ? '修改“'+originalLabel+'”' : '新增大类'}}</view>
+      <input class="input" maxlength="40" placeholder="输入新的分类名称" bindinput="text" value="{{draft}}" disabled="{{busy}}" />
+      <view class="actions"><button size="mini" bindtap="cancel" disabled="{{busy}}">取消</button><button size="mini" bindtap="submit" loading="{{busy}}" disabled="{{busy || !available}}">保存</button></view>
+    </view>
+  </block>
+  <view wx:else class="notice">当前页面不可用，请返回图鉴。</view>
+</view>
