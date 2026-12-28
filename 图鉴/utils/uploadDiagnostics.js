@@ -42,6 +42,7 @@ function describe(err){
  return '图片上传未确认，请重试；若重复出现，请记下版本和时间'
 }
 function receipt(r){
+ if(r&&r.success===true&&typeof r.fileUrl==='string'&&r.fileUrl.startsWith(require('./storageRoot')))return r.fileUrl
  if(!r||r.success===false||typeof (r.fileUrl||r.url)!=='string'||!/^https:\/\/[^\s/?#]+(?:\/[^\s]*)?$/i.test((r.fileUrl||r.url).trim()))throw error('UPLOAD_RECEIPT')
  return (r.fileUrl||r.url).trim()
 }

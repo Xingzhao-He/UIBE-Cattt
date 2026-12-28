@@ -1,10 +1,18 @@
 <view class="review">
  <view wx:if="{{!valid}}" class="blank">当前页面不可用，请返回图鉴。</view>
  <block wx:else>
+  <view class="sub">加入审核组后，可审核全部留言并管理猫咪档案、分类及照护公示。只有组长能管理成员。移除成员将同时收回两类权限。</view>
+  <block wx:if="{{direct}}">
+   <view class="section-title">{{accepted ? '已加入审核组' : '邀请你加入审核组'}}</view>
+   <view wx:if="{{!accepted}}" class="sub">仅限指定微信本人，24 小时内有效。接受后即生效，无需回传确认卡。</view>
+   <button wx:if="{{!accepted}}" class="wide" bindtap="accept" loading="{{busy}}" disabled="{{busy}}">接受邀请</button>
+  </block>
+  <block wx:else>
   <view class="section-title">{{claimed ? '把确认卡发回给邀请人' : '你收到了一份邀请'}}</view>
-  <view class="sub subline">{{claimed ? '请在原来的微信私聊中发回，不要发到群聊。对方确认后，再到「我的」用这个微信登录。' : '邀请你协助审核贸猫猫的留言。使用当前微信领取，只有邀请人确认后才会生效。'}}</view>
+  <view class="sub subline">{{claimed ? '请在原来的微信私聊中发回，不要发到群聊。对方确认后，再到「我的」用这个微信登录。' : '邀请你参与贸猫猫留言审核及图鉴管理。使用当前微信领取，只有邀请人确认后才会生效。'}}</view>
   <button wx:if="{{!claimed}}" class="wide" bindtap="claim" loading="{{busy}}" disabled="{{busy}}">领取确认卡</button>
   <block wx:else><button class="wide" open-type="share" data-kind="receipt">私发确认卡</button></block>
+  </block>
   <view wx:if="{{notice}}" class="sub note" aria-role="status">{{notice}}</view>
  </block>
 </view>

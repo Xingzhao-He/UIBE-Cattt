@@ -66,6 +66,14 @@ function makeTeam(api,ui){return {
   if(!r||!h.id(r.id)||!h.id(r.token)||!h.fresh(r))throw Error('邀请结果未核实，请刷新后查看。')
   this._draft={id:r.id,token:r.token,expiresAt:r.expiresAt};this.setData({label:'',notice:'邀请已生成，点下方按钮私发给这位同学。'});await this.list(n)
  })},
+ direct(){return this.op(async n=>{
+  const label=this.data.label.trim()
+  if(!label||Array.from(label).length>16){this.setData({error:'请填写对方在“我的”中显示的完整署名。'});return}
+  const r=await api.reviewerDirect({label});if(!this.matches(n))return
+  if(!r||!h.id(r.id)||!h.id(r.token)||!h.fresh(r))throw Error('邀请尚未确认，请刷新。')
+  this._draft={id:r.id,token:r.token,expiresAt:r.expiresAt,direct:true}
+  this.setData({label:'',notice:'请私发给「'+label+'」。只有该账号能接受，无需回传确认卡。'});await this.list(n)
+ })},
  async toggleCandidates(){
   if(!this.matches(this._epoch))return
   if(this.data.showCandidates&&!this.data.busy){this.setData({showCandidates:false,candidates:[]});return}
@@ -77,20 +85,20 @@ function makeTeam(api,ui){return {
  },
  promote(e){return this.op(async n=>{
   const v=this.data.showCandidates&&this.data.candidates.find(x=>x.id===itemId(e));if(!v)return
-  if(!await ui.confirm('添加这条留言的作者？','猫咪：'+v.catName+'\n署名：'+v.authorName+'\n留言：'+v.comment+'\n请核对留言和本人。添加后可审核全部留言，但不能添加其他人。')||!this.matches(n))return
+  if(!await ui.confirm('添加这条留言的作者？','猫咪：'+v.catName+'\n署名：'+v.authorName+'\n留言：'+v.comment+'\n请核对留言和本人。添加后可审核全部留言并管理图鉴，不能添加其他人。')||!this.matches(n))return
   await api.reviewerPromote({noteId:v.id});if(!this.matches(n))return
   this.setData({showCandidates:false,candidates:[],notice:'已添加这条留言的作者为审核员。'});await this.list(n)
  })},
  approve(){return this.op(async n=>{
   const c=this._card,label=this.data.claimLabel,v=c&&this.data.invites.find(i=>i.id===c.id&&i.status==='claimed'&&h.fresh(i))
   if(!label||!v)return
-  if(!await ui.confirm('添加审核员？','你的邀请备注是「'+label+'」。请确认这张卡是你认识的同学本人私发给你的，而非群聊或他人转发。')||!this.matches(n)||this._card!==c)return
+  if(!await ui.confirm('添加审核员？','将同时授予留言审核及图鉴管理权限。你的邀请备注是「'+label+'」。请确认这张卡是你认识的同学本人私发给你的，而非群聊或他人转发。')||!this.matches(n)||this._card!==c)return
   await api.reviewerApprove({id:c.id,codeForOwner:c.codeForOwner});if(!this.matches(n))return
   this._card=null;this.setData({claimLabel:'',notice:'审核员已添加。'});await this.list(n)
  })},
  startHandoff(e){return this.op(async n=>{
   const v=this.data.reviewers.find(x=>x.id===itemId(e));if(!v||!this.data.handoffAvailable||this.data.outgoing)return
-  if(!await ui.confirm('转让留言审核负责人？','接任人：「'+v.label+'」 · 名单标记 '+v.reference+(v.sourceExcerpt?'\n来自「'+v.sourceCatName+'」的留言：'+v.sourceExcerpt:'')+'\n请核对本人。对方须在24小时内用自己的微信确认；在此之前你仍是负责人，可以撤销。接任后你保留普通审核权，只有新负责人可增减审核员，原来未用的审核员邀请将作废。')||!this.matches(n))return
+  if(!await ui.confirm('转让留言审核负责人？','接任人：「'+v.label+'」 · 名单标记 '+v.reference+(v.sourceExcerpt?'\n来自「'+v.sourceCatName+'」的留言：'+v.sourceExcerpt:'')+'\n请核对本人。对方须在24小时内用自己的微信确认；在此之前你仍是负责人，可以撤销。接任后你保留普通审核权和图鉴管理权，只有新负责人可增减审核员，原来未用的审核员邀请将作废。')||!this.matches(n))return
   try{await api.ownerHandoffStart({reviewerId:v.id})}catch(e){if(this.matches(n))await this.handoffStatus(n);throw e}
   if(!this.matches(n))return;this.setData({notice:'交接已发起。请对方用自己的微信打开「我的」，确认接任。'});await this.list(n)
  })},
@@ -102,9 +110,9 @@ function makeTeam(api,ui){return {
  })},
  remove(e){return this.op(async n=>{
   const v=this.data.reviewers.find(x=>x.id===itemId(e));if(!v)return
-  if(!await ui.confirm('移除审核权限？','「'+v.label+'」 · 名单标记 '+v.reference+(v.sourceExcerpt?'\n来自「'+v.sourceCatName+'」的留言：'+v.sourceExcerpt:'')+'\n移除后将不能再审核留言，以前的审核结果保留。')||!this.matches(n))return
+  if(!await ui.confirm('移除审核及图鉴管理权限？','「'+v.label+'」 · 名单标记 '+v.reference+(v.sourceExcerpt?'\n来自「'+v.sourceCatName+'」的留言：'+v.sourceExcerpt:'')+'\n移除后将不能再审核留言或管理图鉴，以前的审核结果保留。')||!this.matches(n))return
   await api.reviewerRemove({id:v.id});if(!this.matches(n))return
-  this.setData({notice:'已移除审核权限。'});await this.list(n)
+  this.setData({notice:'已移除审核及图鉴管理权限。'});await this.list(n)
  })},
  cancel(e){return this.op(async n=>{
   const v=this.data.invites.find(x=>x.id===itemId(e));if(!v)return
@@ -113,7 +121,7 @@ function makeTeam(api,ui){return {
   if(this._card&&this._card.id===v.id)this._card=null
   this.setData({notice:'已撤销邀请。'});await this.list(n)
  })},
- invitePath(){if(!this.matches(this._epoch)||!this.data.freshInvite||!h.fresh(this._draft))return '';return '/pages/reviewInvite/reviewInvite?invite='+this._draft.token},
+ invitePath(){if(!this.matches(this._epoch)||!this.data.freshInvite||!h.fresh(this._draft))return '';return '/pages/reviewInvite/reviewInvite?'+(this._draft.direct?'direct=':'invite=')+this._draft.token},
  onShareAppMessage(e){const path=source(e)==='invite'&&this.invitePath();return path?h.card('贸猫猫 · 邀请卡',path):h.SAFE}
 }}
 module.exports={makeTeam}

@@ -1,39 +1,30 @@
 # 惠园有猫 · UIBE-Cattt
 
-对外经济贸易大学校园猫咪图鉴微信小程序「贸猫猫」｜An encyclopedia of campus cats at UIBE.
+对外经济贸易大学爱心社的校园猫咪图鉴微信小程序「贸猫猫」。基于北大猫协开源项目《燕园猫速查手册》制作。
 
-在校园里遇到一只眼熟的猫，却叫不出它的名字？打开「查猫」，按花色或分类翻找档案，看看它叫什么，也可以在详情页分享你拍到的照片。
+## 微信云版
 
-| 使用者 | 可以做什么 |
-| --- | --- |
-| 同学 | 查找猫咪、浏览档案、评分、带图留言，查看收到的赞和留言审核状态 |
-| 审核成员 | 审核社区留言；组长可邀请成员、管理团队和交接权限 |
-| 图鉴管理员 | 维护猫咪档案和分类、裁剪头像、更新照护公示 |
+当前代码对应迁移体验版及后续修复。正式发布状态以微信公众平台为准。旧版源码见 [2.2.27 快照](https://github.com/Xingzhao-He/UIBE-Cattt/tree/680c138fd77f82e84b6a59b3921b958fb02acb09)。根目录的阿里云服务、旧文档、上线工具和历史测试保留供参考。
 
-## 从哪里开始读代码
-
-- [页面入口](图鉴/app.json) → [搜索](图鉴/pages/search) → [猫咪详情](图鉴/pages/catDetail)：跟着一次查猫操作了解前端。
-- [微信云函数](cloudfunctions) 和 [阿里云服务](阿里云实装)：查看留言、审核与档案更新的服务端逻辑。
-- [测试](测试) 和 [上线工具](上线工具)：了解已有检查项和发布前的准备工作。
+- 在[查猫](图鉴/pages/index)按花色浏览、搜索档案、查看相册与关系图。在校猫咪优先展示待领养者，其他状态按对应日期倒序，同值按档案 ID 排列。
+- 在[猫咪详情](图鉴/pages/catDetail)评分、留言、点赞，在个人页查看审核状态。可从[关于](图鉴/pages/about)查看照护公示或复制项目链接。
+- [图鉴服务](cloudfunctions/atlasV2)与[留言服务](cloudfunctions/catAtlasNotes)共用微信审核组。审核员可管理图鉴，组长管理邀请、撤权与交接。受邀人接受有效邀请后即可加入。后端逐次校验权限。
 
 ## 本地开发
 
-公开版基于 **2.2.27** 的本地源码快照，不代表当前线上版本。它不含线上数据库、用户图片或账号权限。部分配置已替换为占位符，测试管理员名单已清空。
+1. 将仓库根目录导入微信开发者工具。用自己的小程序 AppID 替换 touristappid，用自己的隔离环境与存储桶替换 example-cloud-env、example-dev-env 和 example-bucket。请勿将真实配置或用户数据提交到公开仓库。
+2. 使用 Node.js 20。两个云函数分别安装各自的依赖。公开源码通过 npm 引用 sharp 0.32.6，部署时须在与目标云函数匹配的 Linux 环境准备原生依赖。
+3. 源码不含业务数据、云文件、照片清单、成员名单或密钥。服务端使用私有集合 mm_atlas_v2 与 mm_notes_v1。前者的 catalog 文档包含 version 及 UIBECAT、UIBECATCategories、UIBECATCareLive 数组。archive.json 仅放自己已核验的历史文件名。
+4. 两个函数需配置同一 MM_NOTES_OWNER_SEED。留言服务另需 MM_NOTES_ENV 和 MM_NOTES_CHANNEL。图鉴要求审核组签章的环境与当前环境一致，通道为 release。请在独立环境中用已验证的负责人身份初始化角色和签章，参见 [bootstrap.js](cloudfunctions/catAtlasNotes/bootstrap.js)。此配置下体验版和正式版共用图鉴及留言数据。
 
-1. 克隆仓库，在微信开发者工具中导入包含 [project.config.json](project.config.json) 的**仓库根目录**，不要单独导入「图鉴」。
-2. 使用自己的测试环境。核对项目配置、[客户端标识](图鉴/utils/atlasClient.js)、[服务空间和图片地址](图鉴/app.js) 以及 [留言环境](图鉴/config/community-environments.js)。搜索并替换 touristappid、example-cloud-env、example-bucket、example-space 和 REPLACE_WITH_CLIENT_SECRET。不要提交真实凭据，服务端密钥只放在服务端。
-3. 前端已包含 miniprogram_npm。如需重建，在「图鉴」目录运行 npm ci，再使用开发者工具构建 npm。云函数的依赖按各自的 package.json 和目标平台安装，图片处理还需准备 sharp-runtime。
-4. 在仓库根目录用 Node.js 运行一项不依赖云端的头像裁剪测试：
+在仓库根目录运行离线回归测试，无需微信登录。
 
 ~~~sh
-node --test 测试/avatar-geometry.test.cjs
+node --test 测试/wechat-v2.test.cjs
 ~~~
 
-## 交接验收
+## 开发与维护
 
-- [ ] 接手人用自己的账号克隆仓库，分别确认 GitHub、微信公众平台、微信云开发及阿里云权限。
-- [ ] 在测试环境用普通账号查猫、评分、发带图留言，确认普通账号没有管理权限。
-- [ ] 换审核账号处理留言，回到普通账号核对显示结果；再用管理员账号验证档案编辑与公示。
-- [ ] 记录线上版本、云资源负责人和续费日期，验证数据备份可恢复后再移交管理权限。
+小程序开发：circle、Gemini、ChatGPT、锤锤、何星昭
 
 请勿在公开 Issue、提交记录或截图中提供用户数据、密钥或后台登录信息。

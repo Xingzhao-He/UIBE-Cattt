@@ -1,7 +1,7 @@
 'use strict'
-const APP=require('./atlasClient').expectedId,DEV='cloud1-d3gy3jpx2a51608c2'
+const APP=require('./atlasClient').expectedId,DEV='example-dev-env'
 const approvedLive='example-cloud-env'
-const isRetiredEnv=s=>s==='example-cloud-env' // 已退款且微信原生关联不兼容；拒绝旧配置被再次导入。
+const isRetiredEnv=s=>s==='example-cloud-env'||s==='retired-env' // 已退款且微信原生关联不兼容；拒绝旧配置被再次导入。
 function validEnv(s){
  return !isRetiredEnv(s)&&typeof s==='string'&&s.length>=3&&s.length<=64&&/^[a-z][a-z0-9-]*[a-z0-9]$/.test(s)&&!/(^|-)(?:example|placeholder|changeme|todo)(?:-|$)/.test(s)
 }

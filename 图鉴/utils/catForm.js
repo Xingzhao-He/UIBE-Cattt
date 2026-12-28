@@ -314,7 +314,7 @@ function createPage(isNew,avatarDependencies) {
         if(!r || r.success===false || !Array.isArray(rows) || rows.length!==1 || !validID(rows[0]._id) || rows[0].editRevision!==attempt.editRevision || rows[0].name!==attempt.name){
           notice('暂未核实，请稍后重查');return;
         }
-        this._inserted=true;this._uncertain=null;this.setData({insertUncertain:false});notice('已核实，猫咪已添加');wx.navigateBack();
+        catNames.changed();this._inserted=true;this._uncertain=null;this.setData({insertUncertain:false});notice('已核实，猫咪已添加');wx.navigateBack();
       } catch(e) {if(!this._gone)notice('核对失败，请稍后重查');}
       finally {if(!this._gone)this.setData({saving:false});}
     },
@@ -358,7 +358,7 @@ function createPage(isNew,avatarDependencies) {
             if(!this._gone)this.setData({insertUncertain:true});
             notice('新增结果待核对，请勿重复添加');return;
           }
-          this._inserted=true;notice('已添加猫咪');wx.navigateBack();return;
+          catNames.changed();this._inserted=true;notice('已添加猫咪');wx.navigateBack();return;
         }
         // Compare the raw stored values of *only* edited fields, including historically absent fields.
         const filter={_id:this._id};for(const k of changed)filter[k]=expected(this._raw,k);
@@ -368,7 +368,9 @@ function createPage(isNew,avatarDependencies) {
         if(affected(res)!==1){notice('保存未确认或数据已变更，请重新打开');return;}
         Object.assign(this._raw,clone(changes));for(const k of changed)this._original[k]=clone(changes[k]);
         if(has(changes,'relatedCats')&&!this._gone)this.setData({'cat.relatedCats':changes.relatedCats});
-        if(renaming){catNames.changed();if(!this._gone)this.setData({'cat.displayName':changes.displayName,primaryNameDraft:changes.displayName});}
+        // Detail and search also cache nicknames, media and other fields.
+        catNames.changed();
+        if(renaming){if(!this._gone)this.setData({'cat.displayName':changes.displayName,primaryNameDraft:changes.displayName});}
         if(has(changes,'avatarUrl')){
           require('./avatarListRefresh').record(this._id,changes.avatarUrl);
           if(!this._gone&&this._avatar){this.setData({'cat.avatarUrl':changes.avatarUrl});this._avatar.draft=undefined;avatar.view(this);}
@@ -381,7 +383,7 @@ function createPage(isNew,avatarDependencies) {
         const filter={_id:this._id,lastEditTime:expected(this._raw,'lastEditTime'),editRevision:expected(this._raw,'editRevision')};
         const res=await getApp().mpServerless.db.collection('UIBECAT').deleteOne(filter);
         if(affected(res,'delete')!==1){notice('删除未确认或数据已变更，请重新打开');return;}
-        this._raw=null;this.setData({loaded:false});notice('已删除');wx.navigateBack();
+        catNames.changed();this._raw=null;this.setData({loaded:false});notice('已删除');wx.navigateBack();
       });
     }
   };return def;

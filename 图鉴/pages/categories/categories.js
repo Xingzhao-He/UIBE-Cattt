@@ -29,9 +29,11 @@ Page({
     this.setData({loading:true,available:false,supportsRemove:false,editor:false,draft:'',imageDraftKey:'',imageDraftPath:'',notice:''});
     const s=await categories.list(app,kind);
     if(!this.current(seq,kind))return;
-    this.setData({items:s.available||s.cached?s.items:[],revision:s.revision,available:s.available,supportsRemove:!!s.supportsRemove,loading:false,
+    this.setData({items:kind==='fur'&&s.available?campus.initialIcons(s.items):(s.available||s.cached?s.items:[]),revision:s.revision,available:s.available,supportsRemove:!!s.supportsRemove,loading:false,
       notice:s.message||(!s.supportsRemove?'删除功能待服务更新，暂时可以新增和改名。':'')});
-    if(kind==='fur'&&s.available)campus.read().then(v=>{if(this.current(seq,kind)&&(!this._careState||v.revision>=this._careState.revision)){this._careState=v;this.setData({items:campus.applyIcons(this.data.items,v.icons)})}}).catch(()=>{});
+    if(kind==='fur'&&s.available)campus.read().then(v=>{if(this.current(seq,kind)&&(!this._careState||v.revision>=this._careState.revision)){this._careState=v;campus.rememberIcons(v.icons);this.setData({items:campus.applyIcons(s.items,v.icons)})}}).catch(()=>{
+      if(this.current(seq,kind)&&!this._careState&&this.data.items.some(i=>!i.icon))this.setData({items:s.items});
+    });
   },
   async pickIcon(e){
     if(!this.ready()||this.data.kind!=='fur'||this.data.editor||this.data.imageDraftKey)return;
@@ -56,7 +58,7 @@ Page({
       const image=this._uploadReceipt||await campus.uploadImage(path);if(!this.current(seq,'fur'))return;
       this._uploadReceipt=image;
       const v=await campus.setIcon(this._pickRevision,key,image);if(!this.current(seq,'fur'))return;
-      this._uploadReceipt=null;this._careState=v;this.setData({items:campus.applyIcons(this.data.items,v.icons),imageDraftKey:'',imageDraftPath:'',notice:'毛色图片已保存。'});
+      this._uploadReceipt=null;this._careState=v;campus.rememberIcons(v.icons);this.setData({items:campus.applyIcons(this.data.items,v.icons),imageDraftKey:'',imageDraftPath:'',notice:'毛色图片已保存。'});
     }catch(err){if(this.current(seq,'fur'))this.setData({notice:err.message||'尚未确认保存，请刷新核对。'});}
     finally{if(this._seq===seq)this.setData({busy:false});}
   },

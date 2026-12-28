@@ -1,11 +1,11 @@
 'use strict'
-const crypto=require('crypto'),{cleanJpeg,MAX}=require('./jpeg'),names=require('./aliases'),reviewers=require('./reviewers'),{verified}=require('./bootstrap')
-const APP='touristappid',OLD='cloud1-d3gy3jpx2a51608c2',DAY=86400000
+const crypto=require('crypto'),cleanJpeg=async data=>require('./jpeg').cleanJpeg(data),MAX=384*1024,names=require('./aliases'),reviewers=require('./reviewers'),{verified}=require('./bootstrap')
+const APP='touristappid',OLD='example-dev-env',DAY=86400000
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex'),key=(...s)=>hash(JSON.stringify(s)).slice(0,32),actor=c=>hash('cat-community-trial-v1\0'+c.APPID+'\0'+c.OPENID).slice(0,32)
 const hex=s=>typeof s==='string'&&/^[a-f0-9]{32}$/.test(s),req=s=>typeof s==='string'&&/^[\w-]{1,128}$/.test(s),txt=(s,n)=>typeof s==='string'&&s===s.trim()&&s.length>0&&Array.from(s).length<=n&&!/[\x00-\x1f\x7f]/.test(s)
 const ok=(v={})=>({ok:true,...v}),err=(code,message)=>({ok:false,code,message}),missing=()=>err('NOT_FOUND','这条内容不存在或当前微信无权查看。'),deny=()=>err('FORBIDDEN','当前微信没有这项权限。'),bad=()=>err('INVALID','请核对这次提交的信息。'),setup=()=>err('NOT_CONFIGURED','留言服务尚未就绪。'),limit=()=>err('RATE_LIMIT','操作较多，请稍后再试。')
 function settings(c,e){const env=e.MM_NOTES_ENV,runtime=e.TCB_ENV||c&&c.ENV,channel=e.MM_NOTES_CHANNEL,seed=e.MM_NOTES_OWNER_SEED
- if(!c||!env||env==='example-cloud-env'||runtime!==env||c.ENV&&c.ENV!==env||!['trial','release'].includes(channel)||channel==='release'&&env===OLD||!hex(seed))return null
+ if(!c||!env||env==='example-cloud-env'||env==='retired-env'||runtime!==env||c.ENV&&c.ENV!==env||!['trial','release'].includes(channel)||channel==='release'&&env===OLD||!hex(seed))return null
  return {env,channel,seed}}
 const details=require('./likeDetails')
 const actions={receivedLikes:['before'],like:['id','liked'],likeNotifications:[],readLikes:['through'],...reviewers.keys,login:[],rename:['displayName'],submit:['requestId','catId','catName','comment','stars','images'],upload:['requestId','data'],image:['id'],queue:['offset'],mine:['offset'],shelved:['offset'],list:['catId','offset'],ratingSummaries:['catIds'],deleteOwn:['id'],moderate:['id','decision','reason','verifiedCatName'],shelve:['id'],restoreShelved:['id','shelfExpiresAt']}
@@ -58,6 +58,14 @@ async function rolesAction(db,e,me,c,clock){
     for(const row of page){if(row.owner===me||roles.grants.some(g=>g.actor===row.owner))continue;const n=await db.get(row.note);if(n&&n.status==='approved')notes.push({...n,id:n._id,seq:n.createdAt});if(notes.length===20)break}if(page.length<35)break}
    return {roles,notes,profiles:[]}},change:(fn)=>db.tx(async t=>{const roles=await roleState(t,c);if(!roles)throw Error('missing roster');const state={roles,notes:[],profiles:[]}
    if(e.action==='reviewerPromote'&&hex(e.noteId)){const n=await t.get(e.noteId);if(n)state.notes.push({...n,id:n._id})}
+   // Only the current owner can resolve a name. Bind to its stable account in this transaction.
+   if(e.action==='reviewerDirect'&&reviewers.current({roles},c.seed)===me&&typeof e.label==='string'&&e.label.length<=32){
+    const n=await t.get(key('name',e.label.toLowerCase()))
+    if(n&&n.type==='name'&&hex(n.owner)){
+     const p=await t.get(key('profile',n.owner))
+     if(p&&p.type==='profile'&&p.owner===n.owner&&p.displayName===e.label)state.recipient=n.owner
+    }
+   }
    const step=fn(state);if(step.write){await t.put('roles',{type:'role',roles:reviewers.assertRoles(state.roles)});if(step.transfer)await t.put('seal',{type:'seal',env:c.env,channel:c.channel,seed:c.seed,owner:state.roles.owner,epoch:state.roles.handoffEpoch})}return step.reply})}
  return reviewers.manage(e,me,c.seed,roleAdapter,clock)}
 function makeService(db,clock=Date.now){return async function run(e,w,c){

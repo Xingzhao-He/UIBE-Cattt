@@ -53,8 +53,8 @@ Page({
  async openStatement(e){if(this._scoped||this._openFile||this.data.busy)return
  const r=this.data.statements.find(x=>x.id===e.currentTarget.dataset.id);if(!r||!api.asset(r.fileUrl)||!ws.formats.includes(r.format))return
  const job={};this._openFile=job;this.setData({openingFile:r.id,fileNotice:''})
- try{const res=await new Promise((ok,no)=>wx.downloadFile({url:r.fileUrl,success:ok,fail:no}))
- if(!res||res.statusCode!==200||!res.tempFilePath)throw Error()
+ try{const res=await new Promise((ok,no)=>wx.cloud.downloadFile({fileID:r.fileUrl,success:ok,fail:no}))
+ if(!res||(res.statusCode&&res.statusCode!==200)||!res.tempFilePath)throw Error()
  if(this._gone||this._openFile!==job)return
  await new Promise((ok,no)=>wx.openDocument({filePath:res.tempFilePath,fileType:r.format,showMenu:false,success:ok,fail:no}))
  }catch(_){if(!this._gone&&this._openFile===job)this.setData({fileNotice:'文件暂未打开，请检查网络后点「查看文件」重试。'})}

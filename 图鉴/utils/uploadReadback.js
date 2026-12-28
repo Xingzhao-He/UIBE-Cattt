@@ -13,7 +13,7 @@ function settle(page,id,ok) {
   if(ok && !page._gone)job.resolve();else job.reject(problem());
 }
 function read(page,src) {
-  if(page._gone || typeof src!=='string' || !/^https:\/\//i.test(src))return Promise.reject(problem());
+  if(page._gone || typeof src!=='string' || !src.startsWith(require('./storageRoot')))return Promise.reject(problem());
   if(!page._probeMap)page._probeMap=Object.create(null);
   const id='p'+(page._probeNext=(page._probeNext||0)+1);
   return new Promise((resolve,reject)=>{

@@ -11,7 +11,7 @@ function isTools(){try{return (wx.getDeviceInfo?wx.getDeviceInfo():wx.getSystemI
 Page({
   ...catRowRoute.forApp(app,o=>wx.navigateTo(o)),
   onHide(){this.pauseCatRows();this._roleVisit=(this._roleVisit||0)+1;listRatings.stop(this);},
-  onUnload(){this.pauseCatRows();this._roleVisit=(this._roleVisit||0)+1;listRatings.stop(this);},
+  onUnload(){this._seq++;this.pauseCatRows();this._roleVisit=(this._roleVisit||0)+1;listRatings.stop(this);},
   data:{appMismatch:false,sourceHint:'',statusItems:[],furItems:[],currentStatus:'',hasHealthy:false,catalogReady:false,catalogError:false,cat:[],isAdmin:false,loading:false,listRead:false,queryError:false,url:app.globalData.url},
   onLoad(options){this._incoming=options||{};this._first=true;this._seq=0;this._listSeq=0;},
   async onShow(){this.resumeCatRows();listRatings.begin(this);
@@ -20,6 +20,7 @@ Page({
     this.setData(Object.assign({isAdmin:false,roleUnavailable:false},source));app.globalData.isAdministrator=false;app.globalData.Administrator=undefined;
     if(source.appMismatch)return;
     const access=this.resolveRole(seq);
+    const icons=campus.read().catch(()=>null);
     try{
       const [fur,status]=await Promise.all([categories.list(app,'fur'),categories.list(app,'status')]);
       if(seq!==this._seq)return;
@@ -40,9 +41,14 @@ Page({
       if(furOnly)current='';
       this._furOnly=!current;this._listSeq++;this._done=false;
       const furItems=fur.items.map(item=>Object.assign({},item,{browseUrl:'/pages/colors/colors?classification='+encodeURIComponent(item.key)+(hasHealthy?'':'&scope=all')}));
-      this.setData({statusItems:status.items,furItems,currentStatus:current,hasHealthy,catalogReady:true,catalogError:false,cat:[],loading:false,listRead:false,queryError:false});
-      // This optional overlay must never delay or replace the legacy catalogue.
-      campus.read().then(v=>{if(this._seq===seq)this.setData({furItems:campus.applyIcons(furItems,v.icons)})}).catch(()=>{});
+      this.setData({statusItems:status.items,furItems:campus.initialIcons(furItems),currentStatus:current,hasHealthy,catalogReady:true,catalogError:false,cat:[],loading:false,listRead:false,queryError:false});
+      icons.then(v=>{
+        if(this._seq!==seq)return;
+        if(v)campus.rememberIcons(v.icons);
+        const next=v?campus.applyIcons(furItems,v.icons):furItems;
+        if(!v&&this.data.furItems.every(i=>i.icon))return;
+        if(next.some((item,n)=>item.icon!==this.data.furItems[n].icon))this.setData({furItems:next});
+      });
       if(current && current!=='健康')await this.fetchStatus(true);
     }finally{await access;}
   },
@@ -52,7 +58,6 @@ Page({
     this.setData({isAdmin:false,roleUnavailable:false});
     const r=await checkSelf(app,visible);if(!visible()||r.state==='superseded')return;
     this.setData({isAdmin:r.state==='admin',roleUnavailable:r.state==='unavailable'});
-    if(r.userId&&!this._logged&&!isTools()){this._logged=true;Promise.resolve().then(()=>app.mpServerless.db.collection('NewPeople').insertOne({userId:r.userId,time:Date()})).catch(()=>{});}
   },
   retryRole(){if(this.data.roleUnavailable)return this.resolveRole(this._seq);},
   async navbarTap(e){

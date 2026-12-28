@@ -1,6 +1,6 @@
 'use strict'
 const upload=require('./uploadDiagnostics'),FN='atlas-care'
-const host='example-space.cdn.bspapp.com'
+const root=require('./storageRoot')
 const own=(o,k)=>o&&Object.prototype.hasOwnProperty.call(o,k)
 const errors={FORBIDDEN:'仅图鉴管理员可以修改。',CONFLICT:'内容已被更新，请先刷新核对再保存。',IMAGE:'请使用图鉴上传的有效图片。',POSTER_REQUIRED:'请先上传开屏海报，再开启展示。',INVALID:'请检查标题、日期和文件格式。',LIMIT:'该栏目已达到条数上限。',DUPLICATE:'这份文件已公示，请刷新列表查看。',OLD_SERVICE:'收支文件服务尚未就绪，请稍后重试。',NOT_FOUND:'这条内容已变更，请重新打开。',UNVERIFIED:'保存结果未确认，请刷新核对。',UNAVAILABLE:'校园内容暂未连接，请稍后重试。'}
 function failure(code){return Object.assign(new Error(errors[code]||errors.UNAVAILABLE),{code})}
@@ -34,7 +34,7 @@ async function verifiedWriter(needsStatements=false,needsDelete=false){
  if(needsDelete&&v.supportsDeleteRecord!==true)throw failure('DELETE_UNAVAILABLE')
  return app
 }
-function asset(v){return typeof v==='string'&&v.startsWith('https://'+host+'/')&&v.length<=1200&&v.length>host.length+9&&!/[\s\\?#\x00-\x1f]/.test(v)&&!/(?:^|\/)\.{1,2}(?:\/|$)|%2e|%2f|%5c/i.test(v)?v:''}
+function asset(v){return typeof v==='string'&&v.startsWith(root)&&v.length<=1200&&v.length>root.length&&!/[\s\\?#\x00-\x1f]/.test(v)&&!/(?:^|\/)\.{1,2}(?:\/|$)|%2e|%2f|%5c/i.test(v)?v:''}
 function id(v){return typeof v==='string'&&v.length<=192?v:(v&&typeof v.$oid==='string'&&/^[a-f\d]{24}$/i.test(v.$oid)?v.$oid.toLowerCase():'')}
 async function legacyPermission(app){try{if(app.ensureSession)await app.ensureSession();const m=app.mpServerless,p=await m.user.getInfo({authProvider:'wechat_openapi'}),u=id(p&&p.result&&p.result.user&&p.result.user.userId)
  if(!u||p.success===false)throw Error();const r=await m.db.collection('UIBECATAdministrator').find({userId:u},{limit:1});if(!r||r.success===false||!Array.isArray(r.result))throw Error();return r.result.some(v=>v&&id(v.userId)===u)}catch(_){throw preflightError('CARE_CHECK')}}
@@ -63,6 +63,27 @@ function chooseImage(){return new Promise((res,rej)=>{const good=r=>{const m=r&&
  if(typeof wx.chooseMedia==='function')wx.chooseMedia({count:1,mediaType:['image'],sourceType:['album','camera'],success:good,fail});else wx.chooseImage({count:1,sizeType:['original','compressed'],success:good,fail})})}
 async function uploadImage(path){if(!path)throw failure('IMAGE');const app=await verifiedWriter()
  try{const filePath=await upload.prepare(wx,path),f=app.mpServerless.file,v=asset(upload.receipt(await (independent(app)?f.uploadCareImage({filePath}):f.uploadFile({filePath}))));if(!v)throw new Error('IMAGE');return v}catch(e){throw new Error(upload.describe(e))}}
+// Cache only public icon references. A missing snapshot is different from an empty one.
+const iconKey='fur-icons-v1:'+root
+let lastIcons
+function cachedIcons(){
+ if(lastIcons!==undefined)return lastIcons
+ try{
+  const saved=wx.getStorageSync(iconKey)
+  if(Array.isArray(saved)&&saved.every(i=>i&&typeof i.key==='string'&&asset(i.image)))return lastIcons=saved
+ }catch(_){}
+ return null
+}
+function rememberIcons(icons){
+ const next=icons.filter(i=>i&&typeof i.key==='string'&&asset(i.image)).map(i=>({key:i.key,image:i.image}))
+ if(JSON.stringify(cachedIcons())===JSON.stringify(next))return
+ lastIcons=next
+ try{wx.setStorageSync(iconKey,next)}catch(_){}
+}
+function initialIcons(items){
+ const saved=cachedIcons()
+ return saved===null?items.map(i=>({...i,originalIcon:i.icon,icon:''})):applyIcons(items,saved)
+}
 function applyIcons(items,icons){const map=Object.create(null);(icons||[]).forEach(i=>{if(i&&asset(i.image))map[i.key]=i.image})
  return items.map(i=>{const local=i.originalIcon||i.icon;return Object.assign({},i,{originalIcon:local,icon:map[i.key]||local})})}
 async function uploadStatement(file){
@@ -76,4 +97,4 @@ async function uploadStatement(file){
   return {fileUrl,format,bytes}
  }catch(e){if(e&&typeof e.message==='string'&&/[\u3400-\u9fff]/.test(e.message))throw e;throw Error('公示文件上传未确认，请检查网络或重新选择文件。')}
 }
-module.exports={read,canManage,chooseImage,uploadImage,uploadStatement,asset,applyIcons,deleteRecord,saveStatement:(revision,statement)=>save({action:'statement',revision,statement}),saveSettings:(revision,patch)=>save({action:'settings',revision,patch}),saveRecord:(revision,record)=>save({action:'record',revision,record}),setIcon:(revision,key,image)=>save({action:'icon',revision,key,image})}
+module.exports={initialIcons,rememberIcons,read,canManage,chooseImage,uploadImage,uploadStatement,asset,applyIcons,deleteRecord,saveStatement:(revision,statement)=>save({action:'statement',revision,statement}),saveSettings:(revision,patch)=>save({action:'settings',revision,patch}),saveRecord:(revision,record)=>save({action:'record',revision,record}),setIcon:(revision,key,image)=>save({action:'icon',revision,key,image})}

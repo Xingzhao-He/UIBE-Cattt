@@ -23,7 +23,8 @@
 <view wx:if="{{catalogReady && (!currentStatus || currentStatus==='健康')}}"><text> \n </text>
   <block wx:for="{{furItems}}" wx:key="key">
     <navigator url="{{item.browseUrl}}"><view class="catitem">
-      <photo-image class="avator" round-avatar="{{true}}" src="{{item.icon}}" fallback="{{item.originalIcon || '/pages/images/club-mark.jpg'}}" mode="aspectFill"/>
+      <view wx:if="{{!item.icon}}" class="avator" style="background:#f4f1ef"></view>
+      <photo-image wx:else class="avator" round-avatar="{{true}}" src="{{item.icon}}" fallback="{{item.originalIcon || '/pages/images/club-mark.jpg'}}" mode="aspectFill"/>
       <view class="cat-name">{{item.label}}</view>
     </view></navigator><view class="divLine"></view>
   </block>

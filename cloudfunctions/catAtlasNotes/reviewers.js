@@ -4,7 +4,7 @@ const ok=(x={})=>({ok:true,...x}),err=(code,message)=>({ok:false,code,message}),
 const old=()=>err('INVITE_UNAVAILABLE','邀请已失效或不属于当前微信。'),bad=()=>err('INVALID','请核对这次操作的信息。'),quota=()=>err('REVIEWER_LIMIT','审核员名额或待处理邀请已满。')
 const id=s=>typeof s==='string'&&/^[a-f0-9]{32}$/.test(s),tokenHash=s=>crypto.createHash('sha256').update('review-invite-v1\0'+s).digest('hex')
 const rand=()=>crypto.randomBytes(16).toString('hex'),validLabel=s=>typeof s==='string'&&s===s.trim()&&Array.from(s).length>=1&&Array.from(s).length<=32&&!/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/.test(s)
-const keys={reviewerList:[],reviewerInvite:['label'],reviewerClaim:['token'],reviewerApprove:['id','codeForOwner'],reviewerRemove:['id'],reviewerCancel:['id'],reviewerCandidates:[],reviewerPromote:['noteId'],ownerHandoffStatus:[],ownerHandoffStart:['reviewerId'],ownerHandoffCancel:['id'],ownerHandoffAccept:['id']}
+const keys={reviewerDirect:['label'],reviewerAccept:['token'],reviewerList:[],reviewerInvite:['label'],reviewerClaim:['token'],reviewerApprove:['id','codeForOwner'],reviewerRemove:['id'],reviewerCancel:['id'],reviewerCandidates:[],reviewerPromote:['noteId'],ownerHandoffStatus:[],ownerHandoffStart:['reviewerId'],ownerHandoffCancel:['id'],ownerHandoffAccept:['id']}
 const unavailable=()=>err('HANDOFF_UNAVAILABLE','这次交接已失效或不属于当前微信，请刷新。')
 const freshRoles=()=>({owner:'',grants:[],invites:[]})
 function assertRoles(r){
@@ -12,6 +12,7 @@ function assertRoles(r){
  const ids=new Set(),actors=new Set(),hashes=new Set()
  for(const g of r.grants){if(!g||g.sourceCatName!==undefined&&(typeof g.sourceCatName!=='string'||g.sourceCatName.length>240)||g.sourceExcerpt!==undefined&&(typeof g.sourceExcerpt!=='string'||g.sourceExcerpt.length>240)||!id(g.actor)||g.actor===r.owner||!id(g.id)||!validLabel(g.label)||ids.has(g.id)||actors.has(g.actor))throw Error('invalid reviewer grant');ids.add(g.id);actors.add(g.actor)}
  for(const i of r.invites){
+ if(i&&Object.hasOwn(i,'target')&&(!id(i.target)||i.target===r.owner||i.actor||i.proof||i.misses))throw Error('invalid invitation target')
  if(!i||!id(i.id)||ids.has(i.id)||typeof i.key!=='string'||!/^[a-f0-9]{64}$/.test(i.key)||hashes.has(i.key)||!validLabel(i.label)||!Number.isSafeInteger(i.expiresAt)||(!id(i.actor)&&i.actor!=='')||i.actor===r.owner||!(i.actor?/^\d{6}$/.test(i.proof):i.proof==='')||!Number.isInteger(i.misses)||i.misses<0||i.misses>=5)throw Error('invalid reviewer invite');ids.add(i.id);hashes.add(i.key)
  }
  if(Object.prototype.hasOwnProperty.call(r,'handoffEpoch')&&(!Number.isSafeInteger(r.handoffEpoch)||r.handoffEpoch<1||!id(r.owner)||!id(r.origin)))throw Error('invalid owner generation')
@@ -42,7 +43,7 @@ async function manage(e,me,seed,store,clock){
  if(!id(seed))return no()
  if(e.expectedActor!==me)return err('ACCOUNT_CHANGED','当前微信已变化，请重新登录。')
  if(['reviewerApprove','reviewerCancel','reviewerRemove','ownerHandoffCancel','ownerHandoffAccept'].includes(a)&&!id(e.id)||a==='reviewerApprove'&&(typeof e.codeForOwner!=='string'||!/^\d{6}$/.test(e.codeForOwner))||a==='reviewerPromote'&&!id(e.noteId)||a==='reviewerInvite'&&!validLabel(e.label)||a==='ownerHandoffStart'&&!id(e.reviewerId))return bad()
- const ownAction=a!=='reviewerClaim'&&a!=='ownerHandoffAccept'&&a!=='ownerHandoffStatus'
+ const ownAction=a!=='reviewerAccept'&&a!=='reviewerClaim'&&a!=='ownerHandoffAccept'&&a!=='ownerHandoffStatus'
  const s=a==='reviewerCandidates'?await store.read(true,true):await snapshot(store),r=registry(s),owner=current(s,seed),now=clock()
  if(!owner||ownAction&&me!==owner)return no()
  if(a==='ownerHandoffStatus'){
@@ -54,6 +55,8 @@ async function manage(e,me,seed,store,clock){
   if(a==='reviewerCandidates')return ok({items:candidates(s,r,owner)})
   return ok({reviewers:r.grants.map(({id,label,sourceCatName,sourceExcerpt})=>({id,label,reference:r.grants.some(g=>g.id!==id&&g.id.slice(-8)===id.slice(-8))?id:id.slice(-8),...(sourceCatName?{sourceCatName,sourceExcerpt}: {})})),invites:r.invites.filter(i=>i.expiresAt>now).map(({id,label,expiresAt,actor})=>({id,label,expiresAt,status:actor?'claimed':'open'}))})
  }
+ if(a==='reviewerDirect'&&(!validLabel(e.label)||Array.from(e.label).length>16))return bad()
+ if(a==='reviewerAccept'&&(!id(e.token)||me===owner))return old()
  if(a==='reviewerClaim'){
   if(!id(e.token)||me===owner||r.owner!==owner||!r.invites.some(i=>i.expiresAt>now&&i.key===tokenHash(e.token)))return old()
  }
@@ -64,7 +67,7 @@ async function manage(e,me,seed,store,clock){
   r.owner=owner;s.roles=r
   r.invites=r.invites.filter(i=>i.expiresAt>now)
   if(r.handoff&&r.handoff.expiresAt<=now)delete r.handoff
-  const commit=reply=>({write:true,roleOnly:true,reply}),add=(actor,label,grantId,source={})=>{r.grants.push({id:grantId,actor,label,...source});r.invites=r.invites.filter(i=>i.actor!==actor)}
+  const commit=reply=>({write:true,roleOnly:true,reply}),add=(actor,label,grantId,source={})=>{r.grants.push({id:grantId,actor,label,...source});r.invites=r.invites.filter(i=>i.actor!==actor&&i.target!==actor)}
   if(a==='ownerHandoffStart'){
    const g=r.grants.find(g=>g.id===e.reviewerId);if(!g||g.actor===owner)return pass(unavailable())
    if(r.handoff)return pass(r.handoff.grant===g.id?ok():err('HANDOFF_PENDING','已有交接待确认，请先撤销旧邀请。'))
@@ -82,6 +85,21 @@ async function manage(e,me,seed,store,clock){
    r.grants.push({id:rand(),actor:owner,label:previous&&validLabel(previous.displayName)?previous.displayName:'前任负责人'})
    r.owner=me;r.origin=seed;r.handoffEpoch=(r.handoffEpoch||0)+1;r.invites=[];delete r.handoff
    return {write:true,roleOnly:true,transfer:true,reply:ok()}
+  }
+  if(a==='reviewerDirect'){
+   const target=s.recipient
+   if(!id(target)||target===owner||has(s,target,seed))return pass(err('NOT_ELIGIBLE','请核对当前署名，对方须登录过且还不是审核员。'))
+   if(r.invites.some(i=>i.target===target))return pass(err('INVITE_PENDING','已经邀请过这位成员，请先撤销旧邀请。'))
+   if(r.invites.length>=12||r.grants.length>=12)return pass(quota())
+   // Separate token domain prevents legacy clients from claiming a direct invitation.
+   const token=rand(),i={id:rand(),key:tokenHash('direct:'+token),target,label:e.label,expiresAt:now+86400000,actor:'',proof:'',misses:0}
+   r.invites.push(i);return commit(ok({id:i.id,token,expiresAt:i.expiresAt}))
+  }
+  if(a==='reviewerAccept'){
+   const i=r.invites.find(x=>x.target===me&&x.key===tokenHash('direct:'+e.token))
+   if(!i||me===owner||has(s,me,seed))return pass(old())
+   if(r.grants.length>=12)return pass(quota())
+   add(me,i.label,i.id);return commit(ok({accepted:true}))
   }
   if(a==='reviewerInvite'){
    if(r.invites.length>=12||r.grants.length>=12)return pass(quota())

@@ -46,7 +46,7 @@ function makeClient(getwx,config=settings){
  async function call(data,beforeCall){
    const g=guard(),key=routeKey;cleanOld();const w=getwx();if(!w.cloud||!w.cloud.callFunction)throw err('UNAVAILABLE','当前微信版本不支持留言，请更新微信后重试。')
    let b;try{
-     if(!initialized)initialized=Promise.resolve(w.cloud.init({env:g.env,traceUser:false})).catch(e=>{if(routeKey===key)initialized=null;throw e})
+     if(!initialized)initialized=require('./wxInit')(w,g.env).catch(e=>{if(routeKey===key)initialized=null;throw e})
      await initialized
      guard();if(key!==routeKey)throw err('STALE')
      if(beforeCall)beforeCall()
@@ -198,6 +198,15 @@ function makeClient(getwx,config=settings){
    return action(name,body)
  }
  async function ownerAction(name,data,keys){guard();if(!s||s.user.canManageReviewers!==true)throw err('FORBIDDEN');return action(name,pick(data,keys))}
+ async function reviewerAccept(data){
+   guard()
+   if(!data||!validId(data.token))throw err('INVALID')
+   const q=seq,identity=await call({action:'login'});same(q)
+   if(!validId(identity.enrollmentCode)||s&&s.user.username!==identity.enrollmentCode)throw err('ACCOUNT_CHANGED')
+   const r=await call({action:'reviewerAccept',expectedActor:identity.enrollmentCode,token:data.token});same(q)
+   if(!r||r.accepted!==true)throw err('UNAVAILABLE')
+   return r
+ }
  async function reviewerClaim(data){
    guard();if(!data||!validId(data.token))throw err('INVALID','这份邀请已失效。')
    const q=seq,identity=await call({action:'login'});same(q)
@@ -231,7 +240,7 @@ function makeClient(getwx,config=settings){
    ownerHandoffStart:x=>ownerAction('ownerHandoffStart',x,['reviewerId']),ownerHandoffCancel:x=>ownerAction('ownerHandoffCancel',x,['id']),
    ownerHandoffAccept:x=>shelfCall('ownerHandoffAccept',pick(x,['id'])),
    reviewerList:()=>ownerAction('reviewerList',{},[]),reviewerCandidates:()=>ownerAction('reviewerCandidates',{},[]),reviewerPromote:x=>ownerAction('reviewerPromote',x,['noteId']),
-   reviewerInvite:x=>ownerAction('reviewerInvite',x,['label']),reviewerClaim,reviewerApprove:x=>ownerAction('reviewerApprove',x,['id','codeForOwner']),
+   reviewerDirect:x=>ownerAction('reviewerDirect',x,['label']),reviewerAccept,reviewerInvite:x=>ownerAction('reviewerInvite',x,['label']),reviewerClaim,reviewerApprove:x=>ownerAction('reviewerApprove',x,['id','codeForOwner']),
    reviewerCancel:x=>ownerAction('reviewerCancel',x,['id']),reviewerRemove:x=>ownerAction('reviewerRemove',x,['id']),
    list:(catId,offset=0)=>action('list',{catId,offset},false),mine:(offset=0)=>action('mine',{offset}),queue:(offset=0)=>action('queue',{offset})}
 }

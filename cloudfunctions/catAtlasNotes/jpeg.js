@@ -1,5 +1,5 @@
 'use strict'
-const sharp=require('./vendor/sharp-runtime/node_modules/sharp'),MAX=384*1024
+const sharp=require('sharp'),MAX=384*1024
 const MAX_SOURCE_PIXELS=12500000,MAX_PROGRESSIVE_PIXELS=4000000,MAX_SOURCE_EDGE=4096,MAX_OUTPUT_EDGE=1440
 sharp.cache(false)
 sharp.concurrency(1)

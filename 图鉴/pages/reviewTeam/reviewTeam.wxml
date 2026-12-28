@@ -2,6 +2,7 @@
  <view wx:if="{{checking && !allowed}}" class="blank">正在打开…</view>
  <view wx:elif="{{!allowed}}" class="blank">当前页面不可用，请返回图鉴。</view>
  <block wx:else>
+  <view class="sub">加入审核组后，可审核全部留言并管理猫咪档案、分类及照护公示。只有组长能管理成员。移除成员将同时收回两类权限。</view>
   <view class="section-title">审核成员</view>
   <view class="sub subline">你是负责人。其他审核员可以处理留言，但不能添加或移除成员。</view>
   <view wx:if="{{notice}}" class="note sub" aria-role="status">{{notice}}</view>
@@ -14,10 +15,10 @@
    <view wx:if="{{!candidates.length}}" class="sub">暂无可添加的留言作者，可改用下方的微信邀请。</view>
    <view wx:for="{{candidates}}" wx:key="id" class="record"><view class="primary">{{item.authorName}} · {{item.catName}}</view><view class="sub">{{item.comment}}</view><button class="action" data-id="{{item.id}}" bindtap="promote" disabled="{{busy || checking}}">添加这条留言的作者</button></view>
   </block>
-  <view class="section-title">邀请还没留言的同学</view>
-  <view class="sub">给邀请起个备注，私发给本人。对方发回确认卡后，你再确认添加；不要发到群聊。</view>
-  <input class="note-input" aria-label="邀请备注" placeholder="备注，例如：照护组小李" value="{{label}}" bindinput="labelInput" maxlength="16" disabled="{{busy || checking}}" />
-  <button class="action" bindtap="create" disabled="{{busy || checking}}">生成邀请</button>
+  <view class="section-title">单向邀请 · 对方接受即生效</view>
+  <view class="sub">填写对方登录后在“我的”显示的完整署名，核对大小写，私发本人。24 小时内点一次接受即可，无需回卡。</view>
+  <input class="note-input" aria-label="对方的小程序署名" placeholder="对方的小程序署名，非微信昵称" value="{{label}}" bindinput="labelInput" maxlength="16" disabled="{{busy || checking}}" />
+  <button class="action" bindtap="direct" disabled="{{busy || checking}}">生成定向邀请</button>
   <block wx:if="{{freshInvite}}"><button class="wide" open-type="share" data-kind="invite" disabled="{{busy || checking}}">私发邀请卡</button></block>
   <view wx:for="{{invites}}" wx:key="id" class="record"><view class="rowtop"><text>{{item.label}}</text><button class="link" data-id="{{item.id}}" bindtap="cancel" disabled="{{busy || checking}}">撤销邀请</button></view><view class="sub">{{item.status==='claimed' ? '已领取，等待对方发回确认卡' : '等待领取'}} · 24小时有效</view></view>
   <view class="section-title">已添加的审核员</view>

@@ -13,7 +13,8 @@
     <view wx:if="{{notice}}" class="notice">{{notice}}</view>
     <view wx:if="{{loading}}" class="intro">正在读取共享分类…</view>
     <view wx:for="{{items}}" wx:key="key" class="row">
-      <photo-image wx:if="{{kind==='fur'}}" class="category-image" round-avatar="{{true}}" mode="aspectFill" src="{{imageDraftKey===item.key ? imageDraftPath : item.icon}}" fallback="{{item.originalIcon || '/pages/images/club-mark.jpg'}}" />
+      <view wx:if="{{kind==='fur' && !item.icon && imageDraftKey!==item.key}}" class="category-image" style="background:#f4f1ef;border-radius:50%"></view>
+      <photo-image wx:elif="{{kind==='fur'}}" class="category-image" round-avatar="{{true}}" mode="aspectFill" src="{{imageDraftKey===item.key ? imageDraftPath : item.icon}}" fallback="{{item.originalIcon || '/pages/images/club-mark.jpg'}}" />
       <text class="row-label">{{item.label}}</text>
       <view class="row-actions">
         <button wx:if="{{kind==='fur'}}" size="mini" bindtap="pickIcon" data-key="{{item.key}}" disabled="{{!available || loading || busy || editor || imageDraftKey}}">换图</button>

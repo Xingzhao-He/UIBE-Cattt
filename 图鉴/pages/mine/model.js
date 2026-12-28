@@ -50,7 +50,7 @@ function makeMine(api,ui){return {
     if(!v||this.data.busy||this.data.checking||!h.matches(api,this,q)||!this.data.canReview||this.data.canManageReviewers||!hand.current(this))return
     this.setData({busy:true,error:'',notice:''})
     try{
-      if(!await ui.confirmTransfer('接任留言审核负责人？','确认后你将成为唯一能增减留言审核员、发起下一次交接的负责人。原负责人仍可审核留言。原先未用的审核员邀请将作废；图鉴管理员权限不变。')||!h.matches(api,this,q)||!this.data.incoming||this.data.incoming.id!==v.id||!hand.current(this))return
+      if(!await ui.confirmTransfer('接任留言审核负责人？','确认后你将成为唯一能增减留言审核员、发起下一次交接的负责人。原负责人仍可审核留言和管理图鉴。原先未用的审核员邀请将作废。')||!h.matches(api,this,q)||!this.data.incoming||this.data.incoming.id!==v.id||!hand.current(this))return
       await api.ownerHandoffAccept({id:v.id});if(!h.live(this,q))return;const after=api.session();if(!after||after.user.username!==actor){await this.onShow();return}
       hand.clear(this);this.setData({incoming:null});await this.onShow()
       const current=api.session()

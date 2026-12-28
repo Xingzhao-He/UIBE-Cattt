@@ -1,13 +1,11 @@
-// Persist original public addresses; fallback images are display choices, not archive data.
-function photoUrl(value, base) {
-  if (typeof value !== 'string') return '';
-  const s = value.trim();
-  if (!s || /[\x00-\x1f\\]/.test(s) || /^(?:https?:)?\/\/(?:tmp|usr)(?:[/:]|$)/i.test(s)) return '';
-  if (/^(?:https?|cloud):\/\/[^/\s?#]+(?:[/?#]|$)/i.test(s)) return s;
-  if (/^\/\/[^/\s?#]+(?:[/?#]|$)/.test(s)) return 'https:' + s;
-  if (/^[a-z][\w+.-]*:/i.test(s) || /(?:^|\/)\.\.(?:\/|$)/.test(s)) return '';
-  if (/^\/pages\/images\//.test(s)) return s;
-  return typeof base === 'string' && base ? base.replace(/\/+$/, '') + '/' + s.replace(/^(?:\.\/|\/)+/, '') : '';
+// Display-only fallback images by record ID
+const namedPhotos = {}
+// The V2 atlas accepts only local placeholders and its own permanent media.
+function photoUrl(value) {
+  if(typeof value!=='string')return ''
+  const root=require('./storageRoot')
+  if(/^\/pages\/images\/[A-Za-z0-9_一-龥-]+\.(jpg|png|jpeg|gif)$/i.test(value))return value
+  return value.startsWith(root)&&/^(archive|media)\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|gif)$/i.test(value.slice(root.length))?value:''
 }
 function unique(items) { return items.filter((s,i,a) => Boolean(s) && a.indexOf(s) === i); }
 function normalizePhotos(value, base) {
@@ -33,7 +31,10 @@ function normalizeCat(cat, base) {
   return record;
 }
 function named(cat, ext, base) {
-  if (!cat || typeof cat.name !== 'string' || !cat.name.trim()) return '';
+  const entry = cat && namedPhotos[cat._id];
+  const file = entry && entry[ext.slice(1)];
+  if (file) return require('./storageRoot') + 'archive/' + file;
+  if (!base || !cat || typeof cat.name !== 'string' || !cat.name.trim()) return '';
   return photoUrl(encodeURIComponent(cat.name.trim()) + ext, base);
 }
 function defaultCover(cat, base) { return named(cat, '.jpg', base); }
@@ -43,17 +44,12 @@ const localPortraits = { '等放饭':'/pages/images/等放饭.png', '大白':'/p
 function coverFallbacks(cat,base) {
   const name=cat && typeof cat.name==='string' ? cat.name.trim() : '';
   const local=Object.prototype.hasOwnProperty.call(localPortraits,name) ? localPortraits[name] : '';
-  return unique([defaultCover(cat,base),named(cat,'.png',base),local]);
+  return unique([defaultCover(cat,base),named(cat,'.png',base),!base && customAvatar(cat && cat.avatarUrl),local]);
 }
 function avatarCandidates(cat, base) {
   return unique([customAvatar(cat&&cat.avatarUrl)].concat(normalizePhotos(cat && cat.photos, base),named(cat,'.png',base),defaultCover(cat,base)));
 }
-// Only permanent upload addresses belong to this optional field. Do not apply this
-// stricter rule to historical albums, which also contain relative and cloud paths.
-function customAvatar(url){
-  if(typeof url!=='string'||url.length>4096||/[\s\\\x00-\x1f\x7f]/.test(url))return '';
-  const parts=/^https:\/\/([A-Za-z0-9.-]+)(?::\d+)?\/([^?#]+)(?:\?[^#]*)?$/i.exec(url);
-  return parts&&parts[1].includes('.')&&!/^(?:tmp|usr|localhost)(?:\.|$)/i.test(parts[1])?url:'';
-}
-function avatarSrc(cat, base) { return avatarCandidates(cat, base)[0] || ''; }
+function customAvatar(url){return photoUrl(url)}
+function avatarSrc(cat,base){return avatarCandidates(cat,base)[0] || ''}
 module.exports = {photoUrl, normalizePhotos, normalizeCat, defaultCover, coverFallbacks, avatarCandidates, avatarSrc, customAvatar};
+
