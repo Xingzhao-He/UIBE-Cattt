@@ -27,11 +27,6 @@
   本图鉴基于北大猫协开源项目《燕园猫速查手册》制作，增加了猫咪相册和关系图功能。
 </view>
 
-<view class="repo-link" bindtap="copyRepository" aria-role="button" aria-label="复制惠园有猫 GitHub 项目地址">
-  <view class="repo-heading">GitHub 项目源码<text class="repo-action">复制链接</text></view>
-  <text class="repo-url" user-select="{{true}}">{{repository}}</text>
-</view>
-
 <view class="staff">
   小程序开发：circle、Gemini、ChatGPT、锤锤、何星昭
 </view>
@@ -41,6 +36,10 @@
 
 <view class="staff">
   供图：锤锤、spring等
+</view>
+
+<view class="staff" bindtap="copyRepository" aria-role="button" aria-label="复制 GitHub 项目地址">
+  源码：<text user-select="{{true}}">{{repository}}</text>
 </view>
 
 <text> \n </text>

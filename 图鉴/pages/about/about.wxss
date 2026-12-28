@@ -1,6 +1,2 @@
 .care-journal{display:flex;align-items:center;justify-content:space-between;margin:20rpx 40rpx;padding:25rpx 0;border-top:1rpx solid #e9e4e1;border-bottom:1rpx solid #e9e4e1;text-align:left}.journal-title{font-size:31rpx;font-weight:600;color:#392f2b;line-height:1.5}.journal-caption{margin-top:6rpx;font-size:25rpx;color:#6b6562;line-height:1.6}.journal-arrow{margin-left:24rpx;color:#817976;font-size:38rpx}
 .club-mark-wrap{margin:24rpx 40rpx 8rpx;text-align:center}.club-mark-image{display:block;max-width:100%;height:auto;margin:0 auto}.club-mark-caption{display:block;margin-top:10rpx;font-size:22rpx;line-height:1.5;color:#766d6e}
-.repo-link{margin:0 40rpx 34rpx;padding:22rpx 24rpx;border-radius:14rpx;background:#f8f5f3;text-align:left}
-.repo-heading{display:flex;align-items:center;justify-content:space-between;font-size:28rpx;font-weight:600;color:#392f2b}
-.repo-action{font-size:25rpx;color:#892f30;font-weight:500}
-.repo-url{display:block;margin-top:10rpx;font-size:25rpx;line-height:1.5;color:#655955;word-break:break-all}
