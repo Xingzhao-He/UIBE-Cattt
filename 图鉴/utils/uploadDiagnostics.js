@@ -30,7 +30,7 @@ function describe(err){
  if(code==='UPLOAD_READBACK')return '图片已上传，暂未能显示；点重试仅重新读取'
  if(code==='UPLOAD_RECEIPT')return '未收到有效图片地址，尚未加入档案'
  if(code==='UPLOAD_NO_STATUS')return '微信未返回上传状态，尚未确认成功'
- if(code==='InterfaceError')return '阿里云未确认上传请求，请重试并核对云服务'
+ if(code==='InterfaceError')return '云存储未确认上传请求，请稍后重试'
  if(code==='UPLOAD_NETWORK')return err.reason==='WX_DOMAIN'?'微信拦截了上传域名，请核对上传合法域名':native.reasonText(err.reason)
  if(code==='UPLOAD_HTTP'&&Number.isInteger(status)&&status>=100&&status<=599){
   if(err.ossReason==='EXPIRED')return '上传凭证已过期，请重试获取新凭证'
